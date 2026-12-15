@@ -16,6 +16,8 @@ public interface MemberMapper {
 
 	Member findActiveById(Long memberId);
 
+	void updateInfo(Member member);
+
 	void updatePinStatus(@Param("memberId") Long memberId, @Param("pinFailCount") int pinFailCount,
 			@Param("pinLockedUntil") LocalDateTime pinLockedUntil);
 }

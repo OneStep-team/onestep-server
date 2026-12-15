@@ -1,6 +1,10 @@
 package com.onestep.server.domain.member.service;
 
 import com.onestep.server.domain.member.dto.ChildRequest;
+import com.onestep.server.domain.member.dto.ChildResponse;
+import com.onestep.server.domain.member.dto.MemberResponse;
+import com.onestep.server.domain.member.dto.MemberUpdateRequest;
+import com.onestep.server.domain.member.dto.RegionResponse;
 import com.onestep.server.domain.member.dto.RegionRequest;
 import com.onestep.server.domain.member.dto.SignupRequest;
 import com.onestep.server.domain.member.dto.SignupResponse;
@@ -10,9 +14,12 @@ import com.onestep.server.domain.member.mapper.MemberMapper;
 import com.onestep.server.domain.member.model.ChildProfile;
 import com.onestep.server.domain.member.model.Member;
 import com.onestep.server.global.error.BusinessException;
+import com.onestep.server.global.error.CommonErrorCode;
 import java.time.Clock;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -57,5 +64,67 @@ public class MemberService {
 				.build());
 
 		return new SignupResponse(member.getMemberId());
+	}
+
+	@Transactional(readOnly = true)
+	public MemberResponse getMe(Long memberId) {
+		Member member = getActiveMember(memberId);
+		List<ChildProfile> children = childProfileMapper.findActiveByMemberId(memberId);
+		ChildResponse child = children.isEmpty() ? null : ChildResponse.of(children.getFirst(), today());
+		return new MemberResponse(
+				member.getEmail(),
+				member.getName(),
+				member.getPhone(),
+				RegionResponse.from(member),
+				member.getCreatedAt(),
+				child);
+	}
+
+	@Transactional
+	public MemberResponse updateMe(Long memberId, MemberUpdateRequest request) {
+		getActiveMember(memberId);
+		RegionRequest region = request.region();
+		memberMapper.updateInfo(Member.builder()
+				.memberId(memberId)
+				.name(request.name())
+				.phone(request.phone())
+				.regionName(region == null ? null : region.name())
+				.regionLat(region == null ? null : region.lat())
+				.regionLon(region == null ? null : region.lon())
+				.build());
+		return getMe(memberId);
+	}
+
+	@Transactional
+	public ChildResponse updateChild(Long memberId, Long childId, ChildRequest request) {
+		ChildProfile child = childProfileMapper.findActiveById(childId);
+		if (child == null) {
+			throw new BusinessException(CommonErrorCode.NOT_FOUND);
+		}
+		if (!child.getMemberId().equals(memberId)) {
+			throw new BusinessException(CommonErrorCode.FORBIDDEN);
+		}
+		ChildProfile updated = ChildProfile.builder()
+				.childId(childId)
+				.memberId(memberId)
+				.nickname(request.nickname())
+				.birthDate(request.birthDate())
+				.commLevel(request.commLevel())
+				.interests(request.interests())
+				.build();
+		childProfileMapper.update(updated);
+		return ChildResponse.of(updated, today());
+	}
+
+	private Member getActiveMember(Long memberId) {
+		Member member = memberMapper.findActiveById(memberId);
+		if (member == null) {
+			throw new BusinessException(CommonErrorCode.UNAUTHORIZED);
+		}
+		return member;
+	}
+
+	private LocalDate today() {
+		return LocalDate.now(clock);
 	}
 }
