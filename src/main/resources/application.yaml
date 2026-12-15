@@ -1,3 +1,5 @@
 spring:
   application:
     name: onestep-server
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:local}   # 설정 값은 ./config/ (onestep-config 서브모듈)에서 자동으로 읽음
