@@ -175,6 +175,21 @@ CREATE TABLE rag_documents (
     CONSTRAINT fk_rag_documents_place FOREIGN KEY (place_id) REFERENCES places (place_id)
 ) COMMENT '경량 RAG 자료';
 
+CREATE TABLE child_learning_profiles (
+    child_id                 BIGINT       NOT NULL,
+    completed_session_count  INT          NOT NULL DEFAULT 0,
+    recent_topic_ids         JSON         NULL,
+    recent_episode_summaries JSON         NULL,
+    emotion_stats            JSON         NULL,
+    confused_emotion_pairs   JSON         NULL,
+    weak_turn_role           ENUM ('EMOTION', 'SITUATION', 'REACTION') NULL,
+    recent_closing_choices   JSON         NULL,
+    last_home_mission        VARCHAR(255) NULL,
+    updated_at               DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT pk_child_learning_profiles PRIMARY KEY (child_id),
+    CONSTRAINT fk_child_learning_profiles_child FOREIGN KEY (child_id) REFERENCES child_profiles (child_id)
+) COMMENT 'AI 서버 전용 아동 학습 요약';
+
 CREATE INDEX idx_practice_topics_place ON practice_topics (place_id, deleted_at);
 CREATE INDEX idx_learning_sessions_child ON learning_sessions (child_id, started_at);
 CREATE INDEX idx_guardian_alerts_session_checked ON guardian_alerts (session_id, is_checked);
