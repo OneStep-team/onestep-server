@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.onestep.server.domain.member.mapper.MemberMapper">
+
+    <select id="existsByEmail" resultType="boolean">
+        SELECT EXISTS(SELECT 1 FROM members WHERE email = #{email})
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="memberId">
+        INSERT INTO members (email, password, name, phone, pin, region_name, region_lat, region_lon, role, agreed_at)
+        VALUES (#{email}, #{password}, #{name}, #{phone}, #{pin}, #{regionName}, #{regionLat}, #{regionLon},
+                'GUARDIAN', #{agreedAt})
+    </insert>
+
+</mapper>
