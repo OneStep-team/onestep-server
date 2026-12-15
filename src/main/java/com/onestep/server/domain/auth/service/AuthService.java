@@ -7,7 +7,7 @@ import com.onestep.server.domain.member.mapper.MemberMapper;
 import com.onestep.server.domain.member.model.Member;
 import com.onestep.server.global.error.BusinessException;
 import com.onestep.server.global.security.JwtProvider;
-import com.onestep.server.global.security.TokenMode;
+import com.onestep.server.global.security.Role;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -27,6 +27,6 @@ public class AuthService {
 		if (member == null || !passwordEncoder.matches(request.password(), member.getPassword())) {
 			throw new BusinessException(AuthErrorCode.LOGIN_FAILED);
 		}
-		return new TokenResponse(jwtProvider.createToken(member.getMemberId(), TokenMode.LOGIN), TokenMode.LOGIN);
+		return new TokenResponse(jwtProvider.createToken(member.getMemberId(), Role.MEMBER), Role.MEMBER);
 	}
 }

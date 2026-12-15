@@ -35,7 +35,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 		try {
 			AuthMember authMember = jwtProvider.parse(token);
 			UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
-					authMember, null, List.of(new SimpleGrantedAuthority(authMember.mode().authority())));
+					authMember, null, List.of(new SimpleGrantedAuthority(authMember.role().authority())));
 			SecurityContextHolder.getContext().setAuthentication(authentication);
 		} catch (JwtException | IllegalArgumentException e) {
 			SecurityContextHolder.clearContext();

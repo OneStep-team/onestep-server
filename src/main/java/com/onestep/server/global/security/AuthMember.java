@@ -1,4 +1,4 @@
 package com.onestep.server.global.security;
 
-public record AuthMember(Long memberId, TokenMode mode) {
+public record AuthMember(Long memberId, Role role) {
 }
