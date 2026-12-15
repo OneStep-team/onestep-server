@@ -41,6 +41,26 @@
         WHERE member_id = #{memberId}
     </update>
 
+    <update id="updatePassword">
+        UPDATE members
+        SET password = #{password}
+        WHERE member_id = #{memberId}
+    </update>
+
+    <update id="updatePin">
+        UPDATE members
+        SET pin              = #{pin},
+            pin_fail_count   = 0,
+            pin_locked_until = NULL
+        WHERE member_id = #{memberId}
+    </update>
+
+    <update id="softDelete">
+        UPDATE members
+        SET deleted_at = NOW()
+        WHERE member_id = #{memberId}
+    </update>
+
     <update id="updatePinStatus">
         UPDATE members
         SET pin_fail_count   = #{pinFailCount},

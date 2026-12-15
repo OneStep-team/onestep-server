@@ -31,4 +31,11 @@
         WHERE child_id = #{childId}
     </update>
 
+    <update id="softDeleteByMemberId">
+        UPDATE child_profiles
+        SET deleted_at = NOW()
+        WHERE member_id = #{memberId}
+          AND deleted_at IS NULL
+    </update>
+
 </mapper>

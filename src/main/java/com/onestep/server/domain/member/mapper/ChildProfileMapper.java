@@ -14,4 +14,6 @@ public interface ChildProfileMapper {
 	ChildProfile findActiveById(Long childId);
 
 	void update(ChildProfile childProfile);
+
+	void softDeleteByMemberId(Long memberId);
 }
