@@ -62,6 +62,18 @@ public class TestDataHelper {
 		jdbcClient.sql("UPDATE practice_topics SET deleted_at = NOW() WHERE topic_id = :id").param("id", topicId).update();
 	}
 
+	public Long insertSession(Long childId, Long topicId) {
+		KeyHolder keyHolder = new GeneratedKeyHolder();
+		jdbcClient.sql("""
+						INSERT INTO learning_sessions (child_id, topic_id, status, closing_choice, started_at, ended_at)
+						VALUES (:childId, :topicId, 'DONE', 'VIDEO_LETTER', NOW(), NOW())
+						""")
+				.param("childId", childId)
+				.param("topicId", topicId)
+				.update(keyHolder);
+		return keyHolder.getKey().longValue();
+	}
+
 	public JdbcClient jdbc() {
 		return jdbcClient;
 	}
