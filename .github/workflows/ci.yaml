@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [dev, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: onestep
+          MYSQL_USER: onestep
+          MYSQL_PASSWORD: onestep
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -uonestep -ponestep"
+          --health-interval=5s
+          --health-timeout=3s
+          --health-retries=20
+
+    env:
+      SPRING_DATASOURCE_URL: jdbc:mysql://localhost:3306/onestep?serverTimezone=Asia/Seoul&characterEncoding=UTF-8
+      SPRING_DATASOURCE_USERNAME: onestep
+      SPRING_DATASOURCE_PASSWORD: onestep
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Init database
+        run: |
+          for f in src/main/resources/db/schema.sql src/main/resources/db/data.sql; do
+            mysql -h 127.0.0.1 -P 3306 -uonestep -ponestep --default-character-set=utf8mb4 onestep < "$f"
+          done
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - run: ./gradlew build
