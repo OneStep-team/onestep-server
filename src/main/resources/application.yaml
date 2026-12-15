@@ -8,3 +8,11 @@ mybatis:
   mapper-locations: classpath:mapper/**/*.xml
   configuration:
     map-underscore-to-camel-case: true
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+
+onestep:
+  cors:
+    allowed-origins: http://localhost:5173
