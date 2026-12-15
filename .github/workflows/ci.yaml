@@ -36,18 +36,16 @@ jobs:
       SPRING_DATASOURCE_USERNAME: onestep
       SPRING_DATASOURCE_PASSWORD: onestep
       ONESTEP_JWT_SECRET: ci-only-jwt-secret-key-for-onestep-test-0123456789
+      SPRING_FLYWAY_LOCATIONS: classpath:db/migration
 
     steps:
       - uses: actions/checkout@v6
 
-      - name: Init database
+      - name: Wait for MySQL
         run: |
           for i in $(seq 1 30); do
             mysql -h 127.0.0.1 -P 3306 -uonestep -ponestep -e "SELECT 1" onestep > /dev/null 2>&1 && break
             sleep 2
-          done
-          for f in src/main/resources/db/schema.sql src/main/resources/db/data.sql; do
-            mysql -h 127.0.0.1 -P 3306 -uonestep -ponestep --default-character-set=utf8mb4 onestep < "$f"
           done
 
       - uses: actions/setup-java@v6

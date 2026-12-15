@@ -17,9 +17,6 @@ services:
       - --collation-server=utf8mb4_0900_ai_ci
     volumes:
       - mysql-data:/var/lib/mysql
-      - ../src/main/resources/db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
-      - ../src/main/resources/db/data.sql:/docker-entrypoint-initdb.d/02-data.sql:ro
-      - ./mysql/local-seed.sql:/docker-entrypoint-initdb.d/03-local-seed.sql:ro
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uonestep", "-ponestep"]
       interval: 5s
