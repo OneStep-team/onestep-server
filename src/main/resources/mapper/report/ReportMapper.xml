@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.onestep.server.domain.report.mapper.ReportMapper">
+
+    <select id="findByMemberId" resultType="com.onestep.server.domain.report.model.ReportSummary">
+        SELECT r.report_id,
+               r.session_id,
+               t.title AS topic_title,
+               r.status,
+               r.created_at
+        FROM guardian_reports r
+                 JOIN learning_sessions s ON s.session_id = r.session_id
+                 JOIN child_profiles c ON c.child_id = s.child_id
+                 JOIN practice_topics t ON t.topic_id = s.topic_id
+        WHERE c.member_id = #{memberId}
+        ORDER BY r.created_at DESC, r.report_id DESC
+    </select>
+
+    <select id="findById" resultType="com.onestep.server.domain.report.model.ReportRow">
+        SELECT r.report_id,
+               c.member_id AS owner_member_id,
+               r.session_id,
+               r.status,
+               r.summary,
+               r.home_mission,
+               t.title AS topic_title,
+               t.npc_emotion,
+               s.closing_choice,
+               s.started_at
+        FROM guardian_reports r
+                 JOIN learning_sessions s ON s.session_id = r.session_id
+                 JOIN child_profiles c ON c.child_id = s.child_id
+                 JOIN practice_topics t ON t.topic_id = s.topic_id
+        WHERE r.report_id = #{reportId}
+    </select>
+
+    <select id="findTurnResults" resultType="com.onestep.server.domain.report.model.TurnResult">
+        SELECT t.turn_role,
+               MAX(a.is_correct)            AS is_correct,
+               COALESCE(SUM(a.is_unknown), 0) AS unknown_count
+        FROM chat_turns t
+                 LEFT JOIN chat_answers a ON a.turn_id = t.turn_id
+        WHERE t.session_id = #{sessionId}
+        GROUP BY t.turn_id, t.turn_no, t.turn_role
+        ORDER BY t.turn_no
+    </select>
+
+    <select id="findAttemptResults" resultType="com.onestep.server.domain.report.model.AttemptResult">
+        SELECT attempt_no,
+               target_emotion,
+               detected_emotion,
+               eye_contact_ratio,
+               is_success
+        FROM video_letter_attempts
+        WHERE session_id = #{sessionId}
+        ORDER BY attempt_no
+    </select>
+
+</mapper>
