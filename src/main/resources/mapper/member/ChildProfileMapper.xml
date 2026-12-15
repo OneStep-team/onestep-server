@@ -15,4 +15,20 @@
         ORDER BY child_id
     </select>
 
+    <select id="findActiveById" resultType="com.onestep.server.domain.member.model.ChildProfile">
+        SELECT child_id, member_id, nickname, birth_date, comm_level, interests
+        FROM child_profiles
+        WHERE child_id = #{childId}
+          AND deleted_at IS NULL
+    </select>
+
+    <update id="update">
+        UPDATE child_profiles
+        SET nickname   = #{nickname},
+            birth_date = #{birthDate},
+            comm_level = #{commLevel},
+            interests  = #{interests}
+        WHERE child_id = #{childId}
+    </update>
+
 </mapper>

@@ -10,4 +10,8 @@ public interface ChildProfileMapper {
 	void insert(ChildProfile childProfile);
 
 	List<ChildProfile> findActiveByMemberId(Long memberId);
+
+	ChildProfile findActiveById(Long childId);
+
+	void update(ChildProfile childProfile);
 }

@@ -31,6 +31,16 @@
           AND deleted_at IS NULL
     </select>
 
+    <update id="updateInfo">
+        UPDATE members
+        SET name        = #{name},
+            phone       = #{phone},
+            region_name = #{regionName},
+            region_lat  = #{regionLat},
+            region_lon  = #{regionLon}
+        WHERE member_id = #{memberId}
+    </update>
+
     <update id="updatePinStatus">
         UPDATE members
         SET pin_fail_count   = #{pinFailCount},
