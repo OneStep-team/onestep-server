@@ -46,6 +46,22 @@ public class TestDataHelper {
 		return keyHolder.getKey().longValue();
 	}
 
+	public Long insertTopic(Long memberId, String title) {
+		KeyHolder keyHolder = new GeneratedKeyHolder();
+		jdbcClient.sql("""
+						INSERT INTO practice_topics (member_id, place_id, title, npc_emotion, situation, target_skill, difficulty, is_default)
+						VALUES (:memberId, 2, :title, 'HAPPY', '생일이라 케이크를 사러 왔다', '축하하기', 1, FALSE)
+						""")
+				.param("memberId", memberId)
+				.param("title", title)
+				.update(keyHolder);
+		return keyHolder.getKey().longValue();
+	}
+
+	public void deleteTopic(Long topicId) {
+		jdbcClient.sql("UPDATE practice_topics SET deleted_at = NOW() WHERE topic_id = :id").param("id", topicId).update();
+	}
+
 	public JdbcClient jdbc() {
 		return jdbcClient;
 	}

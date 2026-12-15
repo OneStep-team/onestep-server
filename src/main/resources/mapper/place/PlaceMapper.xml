@@ -12,4 +12,18 @@
         ORDER BY place_id
     </select>
 
+    <select id="findAllOptions" resultType="com.onestep.server.domain.place.dto.PlaceOptionResponse">
+        SELECT p.place_id,
+               p.code,
+               p.name,
+               n.name AS npc_name
+        FROM places p
+                 LEFT JOIN npcs n ON n.npc_id = p.npc_id
+        ORDER BY p.place_id
+    </select>
+
+    <select id="existsById" resultType="boolean">
+        SELECT EXISTS(SELECT 1 FROM places WHERE place_id = #{placeId})
+    </select>
+
 </mapper>
