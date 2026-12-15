@@ -4,7 +4,7 @@
 
 SET NAMES utf8mb4;
 
-INSERT IGNORE INTO members (member_id, email, password, name, phone, pin, region_name, region_lat, region_lon, role, agreed_at)
+INSERT IGNORE INTO members (member_id, email, password, name, phone, pin, region_name, region_lat, region_lon, account_type, agreed_at)
 VALUES (1, 'test@onestep.com', '$2a$10$ugqBshT7EcDxbQ50SfeqjuNfprclybm5j4M0kQky.pusP5LDPFJCu', '김보호', '010-1234-5678',
         '$2a$10$8LgrUM/fr0LCGNmqXLrIA.2XpljnOZQXlWxmX9nJW7CWyeti7Rczy', '구미시 진평동', 36.107000, 128.418000,
         'GUARDIAN', NOW());
