@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.onestep.server.domain.member.mapper.ChildProfileMapper">
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="childId">
+        INSERT INTO child_profiles (member_id, nickname, birth_date, comm_level, interests)
+        VALUES (#{memberId}, #{nickname}, #{birthDate}, #{commLevel}, #{interests})
+    </insert>
+
+    <select id="findActiveByMemberId" resultType="com.onestep.server.domain.member.model.ChildProfile">
+        SELECT child_id, member_id, nickname, birth_date, comm_level, interests
+        FROM child_profiles
+        WHERE member_id = #{memberId}
+          AND deleted_at IS NULL
+        ORDER BY child_id
+    </select>
+
+</mapper>
