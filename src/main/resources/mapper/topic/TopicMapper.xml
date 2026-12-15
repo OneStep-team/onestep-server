@@ -42,4 +42,33 @@
           AND <include refid="visibleCondition"/>
     </select>
 
+    <select id="findActiveById" resultType="com.onestep.server.domain.topic.model.TopicDetail">
+        SELECT topic_id, member_id, is_default
+        FROM practice_topics
+        WHERE topic_id = #{topicId}
+          AND deleted_at IS NULL
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="topicId">
+        INSERT INTO practice_topics (member_id, place_id, title, npc_emotion, situation, target_skill, difficulty, is_default)
+        VALUES (#{memberId}, #{placeId}, #{title}, #{npcEmotion}, #{situation}, #{targetSkill}, #{difficulty}, FALSE)
+    </insert>
+
+    <update id="update">
+        UPDATE practice_topics
+        SET place_id     = #{placeId},
+            title        = #{title},
+            npc_emotion  = #{npcEmotion},
+            situation    = #{situation},
+            target_skill = #{targetSkill},
+            difficulty   = #{difficulty}
+        WHERE topic_id = #{topicId}
+    </update>
+
+    <update id="softDelete">
+        UPDATE practice_topics
+        SET deleted_at = NOW()
+        WHERE topic_id = #{topicId}
+    </update>
+
 </mapper>
