@@ -56,4 +56,62 @@
         ORDER BY attempt_no
     </select>
 
+    <sql id="memberSessions">
+        JOIN learning_sessions s ON s.session_id = a.session_id
+        JOIN child_profiles c ON c.child_id = s.child_id
+    </sql>
+
+    <select id="findEmotionSuccessRates" resultType="com.onestep.server.domain.report.model.EmotionRate">
+        SELECT a.target_emotion                 AS emotion,
+               ROUND(AVG(a.is_success) * 100, 1) AS rate
+        FROM video_letter_attempts a
+        <include refid="memberSessions"/>
+        WHERE c.member_id = #{memberId}
+        GROUP BY a.target_emotion
+        ORDER BY a.target_emotion
+    </select>
+
+    <select id="findConfusions" resultType="com.onestep.server.domain.report.model.EmotionConfusion">
+        SELECT a.target_emotion   AS target,
+               a.detected_emotion AS detected,
+               COUNT(*)           AS count
+        FROM video_letter_attempts a
+        <include refid="memberSessions"/>
+        WHERE c.member_id = #{memberId}
+          AND a.detected_emotion IS NOT NULL
+          AND a.detected_emotion != a.target_emotion
+        GROUP BY a.target_emotion, a.detected_emotion
+        ORDER BY count DESC, a.target_emotion
+    </select>
+
+    <select id="findEyeContactAvg" resultType="double">
+        SELECT COALESCE(ROUND(AVG(a.eye_contact_ratio), 1), 0)
+        FROM video_letter_attempts a
+        <include refid="memberSessions"/>
+        WHERE c.member_id = #{memberId}
+    </select>
+
+    <select id="findTurnAccuracies" resultType="com.onestep.server.domain.report.model.RoleAccuracy">
+        SELECT t.turn_role,
+               COALESCE(ROUND(AVG(ans.is_correct) * 100, 1), 0) AS rate
+        FROM chat_answers ans
+                 JOIN chat_turns t ON t.turn_id = ans.turn_id
+                 JOIN learning_sessions s ON s.session_id = t.session_id
+                 JOIN child_profiles c ON c.child_id = s.child_id
+        WHERE c.member_id = #{memberId}
+          AND ans.attempt_no = 1
+          AND t.turn_role IN ('EMOTION', 'SITUATION', 'REACTION')
+        GROUP BY t.turn_role
+    </select>
+
+    <select id="countUnknown" resultType="int">
+        SELECT COUNT(*)
+        FROM chat_answers ans
+                 JOIN chat_turns t ON t.turn_id = ans.turn_id
+                 JOIN learning_sessions s ON s.session_id = t.session_id
+                 JOIN child_profiles c ON c.child_id = s.child_id
+        WHERE c.member_id = #{memberId}
+          AND ans.is_unknown = TRUE
+    </select>
+
 </mapper>
