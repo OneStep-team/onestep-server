@@ -31,4 +31,11 @@
           AND deleted_at IS NULL
     </select>
 
+    <update id="updatePinStatus">
+        UPDATE members
+        SET pin_fail_count   = #{pinFailCount},
+            pin_locked_until = #{pinLockedUntil}
+        WHERE member_id = #{memberId}
+    </update>
+
 </mapper>
