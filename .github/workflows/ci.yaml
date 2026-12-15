@@ -41,6 +41,10 @@ jobs:
 
       - name: Init database
         run: |
+          for i in $(seq 1 30); do
+            mysql -h 127.0.0.1 -P 3306 -uonestep -ponestep -e "SELECT 1" onestep > /dev/null 2>&1 && break
+            sleep 2
+          done
           for f in src/main/resources/db/schema.sql src/main/resources/db/data.sql; do
             mysql -h 127.0.0.1 -P 3306 -uonestep -ponestep --default-character-set=utf8mb4 onestep < "$f"
           done
