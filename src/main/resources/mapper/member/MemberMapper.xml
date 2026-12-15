@@ -12,4 +12,23 @@
                 'GUARDIAN', #{agreedAt})
     </insert>
 
+    <sql id="memberColumns">
+        member_id, email, password, name, phone, pin, pin_fail_count, pin_locked_until,
+        region_name, region_lat, region_lon, role, agreed_at, created_at
+    </sql>
+
+    <select id="findActiveByEmail" resultType="com.onestep.server.domain.member.model.Member">
+        SELECT <include refid="memberColumns"/>
+        FROM members
+        WHERE email = #{email}
+          AND deleted_at IS NULL
+    </select>
+
+    <select id="findActiveById" resultType="com.onestep.server.domain.member.model.Member">
+        SELECT <include refid="memberColumns"/>
+        FROM members
+        WHERE member_id = #{memberId}
+          AND deleted_at IS NULL
+    </select>
+
 </mapper>

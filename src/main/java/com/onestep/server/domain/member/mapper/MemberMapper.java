@@ -9,4 +9,8 @@ public interface MemberMapper {
 	boolean existsByEmail(String email);
 
 	void insert(Member member);
+
+	Member findActiveByEmail(String email);
+
+	Member findActiveById(Long memberId);
 }
