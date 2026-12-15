@@ -60,7 +60,7 @@ class PasswordPinWithdrawTest extends IntegrationTest {
 						.content("{\"currentPassword\":\"%s\",\"newPin\":\"5678\"}".formatted(TestDataHelper.PASSWORD)))
 				.andExpect(status().isOk());
 
-		mockMvc.perform(post("/api/profiles/guardian").header(HttpHeaders.AUTHORIZATION, loginToken(memberId))
+		mockMvc.perform(post("/api/profiles/guardian").header(HttpHeaders.AUTHORIZATION, memberToken(memberId))
 						.contentType(MediaType.APPLICATION_JSON).content("{\"pin\":\"5678\"}"))
 				.andExpect(status().isOk());
 	}

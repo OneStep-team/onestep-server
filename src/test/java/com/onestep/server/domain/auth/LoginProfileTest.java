@@ -17,7 +17,7 @@ class LoginProfileTest extends IntegrationTest {
 	private static final String EMAIL = "login@onestep.com";
 
 	@Test
-	@DisplayName("로그인하면 LOGIN 토큰을 받는다")
+	@DisplayName("로그인하면 MEMBER 권한 토큰을 받는다")
 	void login() throws Exception {
 		testData.insertMember(EMAIL);
 
@@ -25,7 +25,7 @@ class LoginProfileTest extends IntegrationTest {
 						.content(body(EMAIL, TestDataHelper.PASSWORD)))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.result.accessToken").isString())
-				.andExpect(jsonPath("$.result.mode").value("LOGIN"));
+				.andExpect(jsonPath("$.result.role").value("MEMBER"));
 	}
 
 	@Test
@@ -58,11 +58,11 @@ class LoginProfileTest extends IntegrationTest {
 	}
 
 	@Test
-	@DisplayName("LOGIN 토큰으로 프로필 목록을 받고, 보호자 API는 403이다")
+	@DisplayName("MEMBER 권한으로 프로필 목록을 받고, 보호자 API는 403이다")
 	void profiles() throws Exception {
 		Long memberId = testData.insertMember(EMAIL);
 		Long childId = testData.insertChild(memberId);
-		String token = loginToken(memberId);
+		String token = memberToken(memberId);
 
 		mockMvc.perform(get("/api/profiles").header(HttpHeaders.AUTHORIZATION, token))
 				.andExpect(status().isOk())

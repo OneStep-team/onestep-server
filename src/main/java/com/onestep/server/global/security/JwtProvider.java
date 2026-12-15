@@ -14,7 +14,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class JwtProvider {
 
-	private static final String MODE_CLAIM = "mode";
+	private static final String ROLE_CLAIM = "role";
 
 	private final SecretKey key;
 	private final Duration validity;
@@ -26,11 +26,11 @@ public class JwtProvider {
 		this.clock = clock;
 	}
 
-	public String createToken(Long memberId, TokenMode mode) {
+	public String createToken(Long memberId, Role role) {
 		Instant now = clock.instant();
 		return Jwts.builder()
 				.subject(String.valueOf(memberId))
-				.claim(MODE_CLAIM, mode.name())
+				.claim(ROLE_CLAIM, role.name())
 				.issuedAt(Date.from(now))
 				.expiration(Date.from(now.plus(validity)))
 				.signWith(key)
@@ -45,6 +45,6 @@ public class JwtProvider {
 				.getPayload();
 		return new AuthMember(
 				Long.valueOf(claims.getSubject()),
-				TokenMode.valueOf(claims.get(MODE_CLAIM, String.class)));
+				Role.valueOf(claims.get(ROLE_CLAIM, String.class)));
 	}
 }

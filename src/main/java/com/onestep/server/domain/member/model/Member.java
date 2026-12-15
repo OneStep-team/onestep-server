@@ -24,7 +24,7 @@ public class Member {
 	private String regionName;
 	private BigDecimal regionLat;
 	private BigDecimal regionLon;
-	private String role;
+	private String accountType;
 	private LocalDateTime agreedAt;
 	private LocalDateTime createdAt;
 }

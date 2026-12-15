@@ -20,21 +20,21 @@ class JwtProviderTest {
 	private final JwtProvider jwtProvider = provider(SECRET, Clock.systemUTC());
 
 	@Test
-	@DisplayName("발급한 토큰을 파싱하면 회원 ID와 모드가 나온다")
+	@DisplayName("발급한 토큰을 파싱하면 회원 ID와 권한이 나온다")
 	void createAndParse() {
-		String token = jwtProvider.createToken(1L, TokenMode.GUARDIAN);
+		String token = jwtProvider.createToken(1L, Role.GUARDIAN);
 
 		AuthMember authMember = jwtProvider.parse(token);
 
 		assertThat(authMember.memberId()).isEqualTo(1L);
-		assertThat(authMember.mode()).isEqualTo(TokenMode.GUARDIAN);
+		assertThat(authMember.role()).isEqualTo(Role.GUARDIAN);
 	}
 
 	@Test
 	@DisplayName("만료된 토큰은 거부한다")
 	void expired() {
 		Clock past = Clock.fixed(Instant.now().minus(Duration.ofDays(1)), ZoneOffset.UTC);
-		String token = provider(SECRET, past).createToken(1L, TokenMode.LOGIN);
+		String token = provider(SECRET, past).createToken(1L, Role.MEMBER);
 
 		assertThatThrownBy(() -> jwtProvider.parse(token)).isInstanceOf(ExpiredJwtException.class);
 	}
@@ -42,7 +42,7 @@ class JwtProviderTest {
 	@Test
 	@DisplayName("다른 키로 서명한 토큰은 거부한다")
 	void forged() {
-		String token = provider(OTHER_SECRET, Clock.systemUTC()).createToken(1L, TokenMode.GUARDIAN);
+		String token = provider(OTHER_SECRET, Clock.systemUTC()).createToken(1L, Role.GUARDIAN);
 
 		assertThatThrownBy(() -> jwtProvider.parse(token)).isInstanceOf(JwtException.class);
 	}

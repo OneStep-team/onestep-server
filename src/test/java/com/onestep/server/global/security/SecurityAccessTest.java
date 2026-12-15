@@ -43,9 +43,9 @@ class SecurityAccessTest {
 	}
 
 	@Test
-	@DisplayName("LOGIN 토큰은 프로필 URL만 통과하고 보호자 URL은 403이다")
-	void loginToken() throws Exception {
-		String token = bearer(TokenMode.LOGIN);
+	@DisplayName("MEMBER 권한은 프로필 URL만 통과하고 보호자 URL은 403이다")
+	void memberRole() throws Exception {
+		String token = bearer(Role.MEMBER);
 
 		mockMvc.perform(get(PROFILE_URL).header(HttpHeaders.AUTHORIZATION, token))
 				.andExpect(status().isNotFound());
@@ -57,7 +57,7 @@ class SecurityAccessTest {
 	@Test
 	@DisplayName("GUARDIAN 토큰은 프로필 URL과 보호자 URL을 모두 통과한다")
 	void guardianToken() throws Exception {
-		String token = bearer(TokenMode.GUARDIAN);
+		String token = bearer(Role.GUARDIAN);
 
 		mockMvc.perform(get(PROFILE_URL).header(HttpHeaders.AUTHORIZATION, token))
 				.andExpect(status().isNotFound());
@@ -72,7 +72,7 @@ class SecurityAccessTest {
 				.andExpect(status().isOk());
 	}
 
-	private String bearer(TokenMode mode) {
-		return "Bearer " + jwtProvider.createToken(999L, mode);
+	private String bearer(Role role) {
+		return "Bearer " + jwtProvider.createToken(999L, role);
 	}
 }

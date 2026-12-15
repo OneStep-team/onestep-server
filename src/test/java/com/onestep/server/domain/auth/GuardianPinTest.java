@@ -32,7 +32,7 @@ class GuardianPinTest extends IntegrationTest {
 
 		submit(TestDataHelper.PIN)
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.result.mode").value("GUARDIAN"))
+				.andExpect(jsonPath("$.result.role").value("GUARDIAN"))
 				.andExpect(jsonPath("$.result.accessToken").isString());
 
 		assertThat(failCount()).isZero();
@@ -79,7 +79,7 @@ class GuardianPinTest extends IntegrationTest {
 
 	private ResultActions submit(String pin) throws Exception {
 		return mockMvc.perform(post("/api/profiles/guardian")
-				.header(HttpHeaders.AUTHORIZATION, loginToken(memberId))
+				.header(HttpHeaders.AUTHORIZATION, memberToken(memberId))
 				.contentType(MediaType.APPLICATION_JSON)
 				.content("{\"pin\":\"%s\"}".formatted(pin)));
 	}

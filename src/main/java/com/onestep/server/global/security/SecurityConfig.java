@@ -35,8 +35,8 @@ public class SecurityConfig {
 				.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 				.authorizeHttpRequests(auth -> auth
 						.requestMatchers(HttpMethod.POST, "/api/members", "/api/auth/login").permitAll()
-						.requestMatchers("/api/profiles/**").hasAnyRole(TokenMode.LOGIN.name(), TokenMode.GUARDIAN.name())
-						.requestMatchers("/api/**").hasRole(TokenMode.GUARDIAN.name())
+						.requestMatchers("/api/profiles/**").hasAnyRole(Role.MEMBER.name(), Role.GUARDIAN.name())
+						.requestMatchers("/api/**").hasRole(Role.GUARDIAN.name())
 						.anyRequest().permitAll())
 				.exceptionHandling(exception -> exception
 						.authenticationEntryPoint(authenticationEntryPoint)

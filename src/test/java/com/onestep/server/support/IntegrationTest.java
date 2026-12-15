@@ -1,7 +1,7 @@
 package com.onestep.server.support;
 
 import com.onestep.server.global.security.JwtProvider;
-import com.onestep.server.global.security.TokenMode;
+import com.onestep.server.global.security.Role;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -22,11 +22,11 @@ public abstract class IntegrationTest {
 	@Autowired
 	private JwtProvider jwtProvider;
 
-	protected String loginToken(Long memberId) {
-		return "Bearer " + jwtProvider.createToken(memberId, TokenMode.LOGIN);
+	protected String memberToken(Long memberId) {
+		return "Bearer " + jwtProvider.createToken(memberId, Role.MEMBER);
 	}
 
 	protected String guardianToken(Long memberId) {
-		return "Bearer " + jwtProvider.createToken(memberId, TokenMode.GUARDIAN);
+		return "Bearer " + jwtProvider.createToken(memberId, Role.GUARDIAN);
 	}
 }

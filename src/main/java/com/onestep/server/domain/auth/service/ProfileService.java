@@ -11,7 +11,7 @@ import com.onestep.server.domain.member.model.Member;
 import com.onestep.server.global.error.BusinessException;
 import com.onestep.server.global.error.CommonErrorCode;
 import com.onestep.server.global.security.JwtProvider;
-import com.onestep.server.global.security.TokenMode;
+import com.onestep.server.global.security.Role;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDateTime;
@@ -56,7 +56,7 @@ public class ProfileService {
 
 		if (passwordEncoder.matches(pin, member.getPin())) {
 			memberMapper.updatePinStatus(memberId, 0, null);
-			return new TokenResponse(jwtProvider.createToken(memberId, TokenMode.GUARDIAN), TokenMode.GUARDIAN);
+			return new TokenResponse(jwtProvider.createToken(memberId, Role.GUARDIAN), Role.GUARDIAN);
 		}
 
 		int failCount = (lockedUntil == null ? member.getPinFailCount() : 0) + 1;
