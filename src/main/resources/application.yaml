@@ -1,3 +1,5 @@
 spring:
   application:
     name: onestep-server
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:local}
