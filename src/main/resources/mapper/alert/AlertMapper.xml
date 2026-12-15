@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.onestep.server.domain.alert.mapper.AlertMapper">
+
+    <sql id="memberAlerts">
+        FROM guardian_alerts a
+                 JOIN learning_sessions s ON s.session_id = a.session_id
+                 JOIN child_profiles c ON c.child_id = s.child_id
+    </sql>
+
+    <select id="findByMemberId" resultType="com.onestep.server.domain.alert.model.AlertSummary">
+        SELECT a.alert_id,
+               a.session_id,
+               a.source,
+               a.category,
+               a.is_checked,
+               a.created_at
+        <include refid="memberAlerts"/>
+        WHERE c.member_id = #{memberId}
+        <if test="checked != null">
+            AND a.is_checked = #{checked}
+        </if>
+        ORDER BY a.created_at DESC, a.alert_id DESC
+    </select>
+
+    <select id="countUnchecked" resultType="int">
+        SELECT COUNT(*)
+        <include refid="memberAlerts"/>
+        WHERE c.member_id = #{memberId}
+          AND a.is_checked = FALSE
+    </select>
+
+    <select id="findOwnerMemberId" resultType="long">
+        SELECT c.member_id
+        <include refid="memberAlerts"/>
+        WHERE a.alert_id = #{alertId}
+    </select>
+
+    <update id="check">
+        UPDATE guardian_alerts
+        SET is_checked = TRUE,
+            checked_at = NOW()
+        WHERE alert_id = #{alertId}
+          AND is_checked = FALSE
+    </update>
+
+</mapper>
