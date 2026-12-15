@@ -14,5 +14,7 @@ springdoc:
     path: /swagger-ui.html
 
 onestep:
+  jwt:
+    access-token-validity: 12h
   cors:
     allowed-origins: http://localhost:5173
