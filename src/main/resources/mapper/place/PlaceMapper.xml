@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.onestep.server.domain.place.mapper.PlaceMapper">
+
+    <select id="findAll" resultType="com.onestep.server.domain.place.model.Place">
+        SELECT place_id,
+               npc_id,
+               code,
+               name,
+               description
+        FROM places
+        ORDER BY place_id
+    </select>
+
+</mapper>
