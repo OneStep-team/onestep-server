@@ -4,6 +4,8 @@ import com.onestep.server.domain.member.dto.ChildRequest;
 import com.onestep.server.domain.member.dto.ChildResponse;
 import com.onestep.server.domain.member.dto.MemberResponse;
 import com.onestep.server.domain.member.dto.MemberUpdateRequest;
+import com.onestep.server.domain.member.dto.PasswordChangeRequest;
+import com.onestep.server.domain.member.dto.PinChangeRequest;
 import com.onestep.server.domain.member.dto.RegionResponse;
 import com.onestep.server.domain.member.dto.RegionRequest;
 import com.onestep.server.domain.member.dto.SignupRequest;
@@ -114,6 +116,31 @@ public class MemberService {
 				.build();
 		childProfileMapper.update(updated);
 		return ChildResponse.of(updated, today());
+	}
+
+	@Transactional
+	public void changePassword(Long memberId, PasswordChangeRequest request) {
+		verifyPassword(getActiveMember(memberId), request.currentPassword());
+		memberMapper.updatePassword(memberId, passwordEncoder.encode(request.newPassword()));
+	}
+
+	@Transactional
+	public void changePin(Long memberId, PinChangeRequest request) {
+		verifyPassword(getActiveMember(memberId), request.currentPassword());
+		memberMapper.updatePin(memberId, passwordEncoder.encode(request.newPin()));
+	}
+
+	@Transactional
+	public void withdraw(Long memberId, String password) {
+		verifyPassword(getActiveMember(memberId), password);
+		childProfileMapper.softDeleteByMemberId(memberId);
+		memberMapper.softDelete(memberId);
+	}
+
+	private void verifyPassword(Member member, String password) {
+		if (!passwordEncoder.matches(password, member.getPassword())) {
+			throw new BusinessException(MemberErrorCode.PASSWORD_MISMATCH);
+		}
 	}
 
 	private Member getActiveMember(Long memberId) {

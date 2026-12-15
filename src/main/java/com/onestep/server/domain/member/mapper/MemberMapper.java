@@ -18,6 +18,12 @@ public interface MemberMapper {
 
 	void updateInfo(Member member);
 
+	void updatePassword(@Param("memberId") Long memberId, @Param("password") String password);
+
+	void updatePin(@Param("memberId") Long memberId, @Param("pin") String pin);
+
+	void softDelete(Long memberId);
+
 	void updatePinStatus(@Param("memberId") Long memberId, @Param("pinFailCount") int pinFailCount,
 			@Param("pinLockedUntil") LocalDateTime pinLockedUntil);
 }
