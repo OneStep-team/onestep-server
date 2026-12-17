@@ -25,8 +25,8 @@ public class TestDataHelper {
 	public Long insertMember(String email) {
 		KeyHolder keyHolder = new GeneratedKeyHolder();
 		jdbcClient.sql("""
-						INSERT INTO members (email, password, name, phone, pin, account_type, agreed_at)
-						VALUES (:email, :password, '김보호', '010-1234-5678', :pin, 'GUARDIAN', NOW())
+						INSERT INTO members (email, password, name, phone, pin, agreed_at)
+						VALUES (:email, :password, '김보호', '010-1234-5678', :pin, NOW())
 						""")
 				.param("email", email)
 				.param("password", passwordEncoder.encode(PASSWORD))
