@@ -78,9 +78,9 @@ public class TestDataHelper {
 	public Long insertReport(Long sessionId, String status) {
 		KeyHolder keyHolder = new GeneratedKeyHolder();
 		jdbcClient.sql("""
-						INSERT INTO guardian_reports (session_id, status, summary, home_mission, detail, metrics)
+						INSERT INTO guardian_reports (session_id, status, summary, home_mission, detail)
 						VALUES (:sessionId, :status, '기쁨 감정은 잘 읽었어요.', '가족의 표정을 보고 기분을 맞혀 보세요.',
-						        '{"sessionOverview": "생일 케이크 세션"}', '{"overallFirstTryAccuracy": 66.7}')
+						        '{"sessionOverview": "생일 케이크 세션"}')
 						""")
 				.param("sessionId", sessionId)
 				.param("status", status)

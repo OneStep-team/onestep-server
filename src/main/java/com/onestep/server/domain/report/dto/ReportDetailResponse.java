@@ -10,7 +10,6 @@ public record ReportDetailResponse(
 		String summary,
 		String homeMission,
 		@JsonRawValue String detail,
-		@JsonRawValue String metrics,
 		String topicTitle,
 		LocalDateTime startedAt) {
 
@@ -21,7 +20,6 @@ public record ReportDetailResponse(
 				report.getSummary(),
 				report.getHomeMission(),
 				report.getDetail(),
-				report.getMetrics(),
 				report.getTopicTitle(),
 				report.getStartedAt());
 	}
