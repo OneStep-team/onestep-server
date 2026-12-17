@@ -1,6 +1,7 @@
 package com.onestep.server.domain.report.controller;
 
 import com.onestep.server.domain.report.dto.ReportDetailResponse;
+import com.onestep.server.domain.report.dto.WeeklyPracticeResponse;
 import com.onestep.server.domain.report.model.ReportSummary;
 import com.onestep.server.domain.report.service.ReportService;
 import com.onestep.server.global.response.ApiResponse;
@@ -23,6 +24,11 @@ public class ReportController {
 	@GetMapping
 	public ApiResponse<List<ReportSummary>> getReports(@AuthenticationPrincipal AuthMember authMember) {
 		return ApiResponse.ok(reportService.getReports(authMember.memberId()));
+	}
+
+	@GetMapping("/weekly")
+	public ApiResponse<WeeklyPracticeResponse> getWeeklyPractice(@AuthenticationPrincipal AuthMember authMember) {
+		return ApiResponse.ok(reportService.getWeeklyPractice(authMember.memberId()));
 	}
 
 	@GetMapping("/{reportId}")

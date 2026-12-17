@@ -31,4 +31,16 @@
         WHERE r.report_id = #{reportId}
     </select>
 
+    <select id="countDailyByMemberId" resultType="com.onestep.server.domain.report.model.DailyCount">
+        SELECT DATE(r.created_at) AS practice_date,
+               COUNT(*)           AS count
+        FROM guardian_reports r
+                 JOIN learning_sessions s ON s.session_id = r.session_id
+                 JOIN child_profiles c ON c.child_id = s.child_id
+        WHERE c.member_id = #{memberId}
+          AND r.created_at &gt;= #{from}
+          AND r.created_at &lt; #{to}
+        GROUP BY DATE(r.created_at)
+    </select>
+
 </mapper>
