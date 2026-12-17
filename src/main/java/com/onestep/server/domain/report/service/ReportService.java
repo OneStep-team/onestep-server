@@ -1,11 +1,18 @@
 package com.onestep.server.domain.report.service;
 
 import com.onestep.server.domain.report.dto.ReportDetailResponse;
+import com.onestep.server.domain.report.dto.WeeklyPracticeResponse;
 import com.onestep.server.domain.report.mapper.ReportMapper;
+import com.onestep.server.domain.report.model.DailyCount;
 import com.onestep.server.domain.report.model.ReportRow;
 import com.onestep.server.domain.report.model.ReportSummary;
 import com.onestep.server.global.error.BusinessException;
 import com.onestep.server.global.error.CommonErrorCode;
+import java.time.Clock;
+import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.time.temporal.TemporalAdjusters;
+import java.util.ArrayList;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -16,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class ReportService {
 
 	private final ReportMapper reportMapper;
+	private final Clock clock;
 
 	@Transactional(readOnly = true)
 	public List<ReportSummary> getReports(Long memberId) {
@@ -32,5 +40,19 @@ public class ReportService {
 			throw new BusinessException(CommonErrorCode.FORBIDDEN);
 		}
 		return ReportDetailResponse.from(report);
+	}
+
+	@Transactional(readOnly = true)
+	public WeeklyPracticeResponse getWeeklyPractice(Long memberId) {
+		LocalDate monday = LocalDate.now(clock).with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+		List<DailyCount> counts = reportMapper.countDailyByMemberId(
+				memberId, monday.atStartOfDay(), monday.plusWeeks(1).atStartOfDay());
+
+		List<Integer> days = new ArrayList<>(List.of(0, 0, 0, 0, 0, 0, 0));
+		for (DailyCount daily : counts) {
+			days.set(daily.getPracticeDate().getDayOfWeek().getValue() - 1, daily.getCount());
+		}
+		int total = days.stream().mapToInt(Integer::intValue).sum();
+		return new WeeklyPracticeResponse(total, days);
 	}
 }
