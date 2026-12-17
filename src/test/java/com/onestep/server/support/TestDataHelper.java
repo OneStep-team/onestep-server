@@ -1,6 +1,5 @@
 package com.onestep.server.support;
 
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
@@ -73,46 +72,6 @@ public class TestDataHelper {
 				.param("topicId", topicId)
 				.update(keyHolder);
 		return keyHolder.getKey().longValue();
-	}
-
-	public Long insertTurn(Long sessionId, int turnNo, String turnRole) {
-		KeyHolder keyHolder = new GeneratedKeyHolder();
-		jdbcClient.sql("""
-						INSERT INTO chat_turns (session_id, turn_no, turn_role, npc_line, choices)
-						VALUES (:sessionId, :turnNo, :turnRole, '대사', '[]')
-						""")
-				.param("sessionId", sessionId)
-				.param("turnNo", turnNo)
-				.param("turnRole", turnRole)
-				.update(keyHolder);
-		return keyHolder.getKey().longValue();
-	}
-
-	public void insertAnswer(Long turnId, int attemptNo, Boolean isCorrect, boolean isUnknown) {
-		jdbcClient.sql("""
-						INSERT INTO chat_answers (turn_id, attempt_no, answer_text, is_correct, is_unknown)
-						VALUES (:turnId, :attemptNo, '선택', :isCorrect, :isUnknown)
-						""")
-				.param("turnId", turnId)
-				.param("attemptNo", attemptNo)
-				.param("isCorrect", isCorrect)
-				.param("isUnknown", isUnknown)
-				.update();
-	}
-
-	public void insertAttempt(Long sessionId, int attemptNo, String target, String detected,
-			BigDecimal eyeContactRatio, boolean isSuccess) {
-		jdbcClient.sql("""
-						INSERT INTO video_letter_attempts (session_id, attempt_no, target_emotion, detected_emotion, eye_contact_ratio, is_success)
-						VALUES (:sessionId, :attemptNo, :target, :detected, :eye, :success)
-						""")
-				.param("sessionId", sessionId)
-				.param("attemptNo", attemptNo)
-				.param("target", target)
-				.param("detected", detected)
-				.param("eye", eyeContactRatio)
-				.param("success", isSuccess)
-				.update();
 	}
 
 	public Long insertReport(Long sessionId, String status) {

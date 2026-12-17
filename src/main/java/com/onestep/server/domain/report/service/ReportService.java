@@ -31,10 +31,6 @@ public class ReportService {
 		if (!report.getOwnerMemberId().equals(memberId)) {
 			throw new BusinessException(CommonErrorCode.FORBIDDEN);
 		}
-		return ReportDetailResponse.of(
-				report,
-				reportMapper.findTurnResults(report.getSessionId()),
-				reportMapper.findAttemptResults(report.getSessionId()));
+		return ReportDetailResponse.from(report);
 	}
-
 }
