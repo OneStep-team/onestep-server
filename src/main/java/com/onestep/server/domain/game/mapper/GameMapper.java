@@ -1,5 +1,7 @@
 package com.onestep.server.domain.game.mapper;
 
+import com.onestep.server.domain.game.model.AlertRow;
+import com.onestep.server.domain.game.model.AnswerRow;
 import com.onestep.server.domain.game.model.CandidateTopic;
 import com.onestep.server.domain.game.model.ChatAnswer;
 import com.onestep.server.domain.game.model.ChatTurn;
@@ -51,4 +53,10 @@ public interface GameMapper {
 	List<VideoLetterAttempt> findAttempts(Long sessionId);
 
 	void insertAttempt(VideoLetterAttempt attempt);
+
+	List<ChatTurn> findTurns(Long sessionId);
+
+	List<AnswerRow> findAnswers(Long sessionId);
+
+	List<AlertRow> findAlerts(Long sessionId);
 }

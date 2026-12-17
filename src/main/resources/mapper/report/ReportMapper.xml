@@ -18,6 +18,7 @@
 
     <select id="findById" resultType="com.onestep.server.domain.report.model.ReportRow">
         SELECT r.report_id,
+               r.session_id,
                c.member_id AS owner_member_id,
                r.status,
                r.summary,
@@ -43,5 +44,47 @@
           AND r.created_at &lt; #{to}
         GROUP BY DATE(r.created_at)
     </select>
+
+    <insert id="insertReport">
+        INSERT INTO guardian_reports (session_id, status)
+        VALUES (#{sessionId}, 'GENERATING')
+    </insert>
+
+    <update id="updateStatus">
+        UPDATE guardian_reports
+        SET status = #{status}
+        WHERE report_id = #{reportId}
+    </update>
+
+    <update id="updateDone">
+        UPDATE guardian_reports
+        SET status       = 'DONE',
+            summary      = #{summary},
+            home_mission = #{homeMission},
+            detail       = #{detail}
+        WHERE session_id = #{sessionId}
+    </update>
+
+    <update id="updateFailed">
+        UPDATE guardian_reports
+        SET status = 'FAILED'
+        WHERE session_id = #{sessionId}
+    </update>
+
+    <insert id="upsertLearningProfile">
+        INSERT INTO child_learning_profiles (child_id, completed_session_count, recent_topic_ids,
+                                             recent_episode_summaries, emotion_stats, confused_emotion_pairs,
+                                             weak_turn_role, recent_closing_choices, last_home_mission)
+        VALUES (#{childId}, #{completedSessionCount}, #{recentTopicIds}, #{recentEpisodeSummaries}, #{emotionStats},
+                #{confusedEmotionPairs}, #{weakTurnRole}, #{recentClosingChoices}, #{lastHomeMission})
+        ON DUPLICATE KEY UPDATE completed_session_count  = VALUES(completed_session_count),
+                                recent_topic_ids         = VALUES(recent_topic_ids),
+                                recent_episode_summaries = VALUES(recent_episode_summaries),
+                                emotion_stats            = VALUES(emotion_stats),
+                                confused_emotion_pairs   = VALUES(confused_emotion_pairs),
+                                weak_turn_role           = VALUES(weak_turn_role),
+                                recent_closing_choices   = VALUES(recent_closing_choices),
+                                last_home_mission        = VALUES(last_home_mission)
+    </insert>
 
 </mapper>

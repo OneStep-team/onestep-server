@@ -9,6 +9,7 @@ import lombok.NoArgsConstructor;
 public class ReportRow {
 
 	private Long reportId;
+	private Long sessionId;
 	private Long ownerMemberId;
 	private String status;
 	private String summary;

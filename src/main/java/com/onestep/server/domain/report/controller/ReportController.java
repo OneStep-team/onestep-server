@@ -11,6 +11,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -35,5 +36,12 @@ public class ReportController {
 	public ApiResponse<ReportDetailResponse> getReport(@AuthenticationPrincipal AuthMember authMember,
 			@PathVariable Long reportId) {
 		return ApiResponse.ok(reportService.getReport(authMember.memberId(), reportId));
+	}
+
+	@PostMapping("/{reportId}/regenerate")
+	public ApiResponse<Void> regenerate(@AuthenticationPrincipal AuthMember authMember,
+			@PathVariable Long reportId) {
+		reportService.regenerate(authMember.memberId(), reportId);
+		return ApiResponse.ok();
 	}
 }

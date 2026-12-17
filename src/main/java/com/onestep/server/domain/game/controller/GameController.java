@@ -77,4 +77,10 @@ public class GameController {
 			@RequestPart(value = "audio", required = false) MultipartFile audio) {
 		return ApiResponse.ok(gameVideoLetterService.submit(authMember.memberId(), sessionId, metadata, audio));
 	}
+
+	@PostMapping("/sessions/{sessionId}/finish")
+	public ApiResponse<GameClosingResponse> finish(@AuthenticationPrincipal AuthMember authMember,
+			@PathVariable Long sessionId) {
+		return ApiResponse.ok(gameClosingService.finish(authMember.memberId(), sessionId));
+	}
 }

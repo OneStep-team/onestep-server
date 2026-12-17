@@ -17,6 +17,7 @@ public class SessionRow {
 	private String closingChoice;
 	private Boolean isFallback;
 	private LocalDateTime startedAt;
+	private LocalDateTime endedAt;
 	private Long placeId;
 	private String placeCode;
 	private String defaultContent;
