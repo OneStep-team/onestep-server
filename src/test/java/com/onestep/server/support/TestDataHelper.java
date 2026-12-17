@@ -1,6 +1,7 @@
 package com.onestep.server.support;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.jdbc.support.KeyHolder;
@@ -84,6 +85,16 @@ public class TestDataHelper {
 				.param("status", status)
 				.update(keyHolder);
 		return keyHolder.getKey().longValue();
+	}
+
+	public void insertReportAt(Long sessionId, LocalDateTime createdAt) {
+		jdbcClient.sql("""
+						INSERT INTO guardian_reports (session_id, status, summary, created_at)
+						VALUES (:sessionId, 'DONE', '요약', :createdAt)
+						""")
+				.param("sessionId", sessionId)
+				.param("createdAt", createdAt)
+				.update();
 	}
 
 	public Long insertAlert(Long sessionId, boolean checked) {
