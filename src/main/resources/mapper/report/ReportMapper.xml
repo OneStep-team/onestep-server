@@ -23,7 +23,6 @@
                r.summary,
                r.home_mission,
                r.detail,
-               r.metrics,
                t.title AS topic_title,
                s.started_at
         FROM guardian_reports r
