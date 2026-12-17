@@ -9,6 +9,7 @@ import com.onestep.server.domain.game.model.LearningSession;
 import com.onestep.server.domain.game.model.PlaceContext;
 import com.onestep.server.domain.game.model.RagDocumentRow;
 import com.onestep.server.domain.game.model.SessionRow;
+import com.onestep.server.domain.game.model.VideoLetterAttempt;
 import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -43,4 +44,11 @@ public interface GameMapper {
 
 	void insertAlert(@Param("sessionId") Long sessionId, @Param("source") String source,
 			@Param("category") String category);
+
+	void updateSessionStatus(@Param("sessionId") Long sessionId, @Param("status") String status,
+			@Param("closingChoice") String closingChoice, @Param("ended") boolean ended);
+
+	List<VideoLetterAttempt> findAttempts(Long sessionId);
+
+	void insertAttempt(VideoLetterAttempt attempt);
 }
