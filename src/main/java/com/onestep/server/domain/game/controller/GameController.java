@@ -1,26 +1,36 @@
 package com.onestep.server.domain.game.controller;
 
+import com.onestep.server.domain.game.dto.FeedbackAudioResponse;
 import com.onestep.server.domain.game.dto.GameAnswerRequest;
 import com.onestep.server.domain.game.dto.GameAnswerResponse;
+import com.onestep.server.domain.game.dto.GameClosingRequest;
+import com.onestep.server.domain.game.dto.GameClosingResponse;
 import com.onestep.server.domain.game.dto.GamePlaceResponse;
 import com.onestep.server.domain.game.dto.GameStartRequest;
 import com.onestep.server.domain.game.dto.GameStartResponse;
+import com.onestep.server.domain.game.dto.VideoLetterRequest;
+import com.onestep.server.domain.game.dto.VideoLetterResponse;
 import com.onestep.server.domain.game.service.GameAnswerService;
+import com.onestep.server.domain.game.service.GameClosingService;
 import com.onestep.server.domain.game.service.GameSessionService;
+import com.onestep.server.domain.game.service.GameVideoLetterService;
 import com.onestep.server.global.response.ApiResponse;
 import com.onestep.server.global.security.AuthMember;
 import jakarta.validation.Valid;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequestMapping("/api/game")
@@ -29,6 +39,8 @@ public class GameController {
 
 	private final GameSessionService gameSessionService;
 	private final GameAnswerService gameAnswerService;
+	private final GameClosingService gameClosingService;
+	private final GameVideoLetterService gameVideoLetterService;
 
 	@GetMapping("/places")
 	public ApiResponse<List<GamePlaceResponse>> getPlaces() {
@@ -46,5 +58,23 @@ public class GameController {
 	public ApiResponse<GameAnswerResponse> answer(@AuthenticationPrincipal AuthMember authMember,
 			@PathVariable Long sessionId, @Valid @RequestBody GameAnswerRequest request) {
 		return ApiResponse.ok(gameAnswerService.answer(authMember.memberId(), sessionId, request));
+	}
+
+	@PostMapping("/sessions/{sessionId}/closing")
+	public ApiResponse<GameClosingResponse> close(@AuthenticationPrincipal AuthMember authMember,
+			@PathVariable Long sessionId, @Valid @RequestBody GameClosingRequest request) {
+		return ApiResponse.ok(gameClosingService.close(authMember.memberId(), sessionId, request));
+	}
+
+	@GetMapping("/coaching-pack")
+	public ApiResponse<List<FeedbackAudioResponse>> getCoachingPack() {
+		return ApiResponse.ok(gameVideoLetterService.getCoachingPack());
+	}
+
+	@PostMapping(value = "/sessions/{sessionId}/video-letters", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+	public ApiResponse<VideoLetterResponse> submitVideoLetter(@AuthenticationPrincipal AuthMember authMember,
+			@PathVariable Long sessionId, @Valid @RequestPart("metadata") VideoLetterRequest metadata,
+			@RequestPart(value = "audio", required = false) MultipartFile audio) {
+		return ApiResponse.ok(gameVideoLetterService.submit(authMember.memberId(), sessionId, metadata, audio));
 	}
 }
