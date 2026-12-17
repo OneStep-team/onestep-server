@@ -42,7 +42,7 @@ class TopicReadTest extends IntegrationTest {
 
 		mockMvc.perform(get("/api/topics").header(HttpHeaders.AUTHORIZATION, guardianToken(memberId)))
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.result[*].title").value(hasItem("케이크 고르기")))
+				.andExpect(jsonPath("$.result[*].title").value(hasItem("생일 케이크 사는 날")))
 				.andExpect(jsonPath("$.result[*].title").value(hasItem("내 주제")))
 				.andExpect(jsonPath("$.result[*].title").value(not(hasItem("남의 주제"))))
 				.andExpect(jsonPath("$.result[*].title").value(not(hasItem("지운 주제"))));

@@ -18,7 +18,7 @@ import org.springframework.http.MediaType;
 class TopicWriteTest extends IntegrationTest {
 
 	private static final String BODY = """
-			{ "placeId": 2, "title": "생일 축하하기", "npcEmotion": "HAPPY", "targetSkill": "축하하기",
+			{ "placeId": 2, "title": "생일 축하하기", "npcEmotion": "HAPPY", "targetSkill": "감정 공감",
 			  "situation": "오늘 지유 생일이라 케이크를 사러 왔다", "difficulty": 1 }
 			""";
 
