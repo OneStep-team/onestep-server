@@ -7,14 +7,13 @@
     </select>
 
     <insert id="insert" useGeneratedKeys="true" keyProperty="memberId">
-        INSERT INTO members (email, password, name, phone, pin, region_name, region_lat, region_lon, account_type, agreed_at)
-        VALUES (#{email}, #{password}, #{name}, #{phone}, #{pin}, #{regionName}, #{regionLat}, #{regionLon},
-                'GUARDIAN', #{agreedAt})
+        INSERT INTO members (email, password, name, phone, pin, region_name, region_lat, region_lon, agreed_at)
+        VALUES (#{email}, #{password}, #{name}, #{phone}, #{pin}, #{regionName}, #{regionLat}, #{regionLon}, #{agreedAt})
     </insert>
 
     <sql id="memberColumns">
         member_id, email, password, name, phone, pin, pin_fail_count, pin_locked_until,
-        region_name, region_lat, region_lon, account_type, agreed_at, created_at
+        region_name, region_lat, region_lon, agreed_at, created_at
     </sql>
 
     <select id="findActiveByEmail" resultType="com.onestep.server.domain.member.model.Member">
