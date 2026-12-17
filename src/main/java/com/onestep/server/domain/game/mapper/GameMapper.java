@@ -1,0 +1,36 @@
+package com.onestep.server.domain.game.mapper;
+
+import com.onestep.server.domain.game.model.CandidateTopic;
+import com.onestep.server.domain.game.model.ChatTurn;
+import com.onestep.server.domain.game.model.GamePlace;
+import com.onestep.server.domain.game.model.LearningProfileRow;
+import com.onestep.server.domain.game.model.LearningSession;
+import com.onestep.server.domain.game.model.PlaceContext;
+import com.onestep.server.domain.game.model.RagDocumentRow;
+import com.onestep.server.domain.game.model.SessionRow;
+import java.util.List;
+import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
+
+@Mapper
+public interface GameMapper {
+
+	List<GamePlace> findPlaces();
+
+	PlaceContext findPlaceContext(Long placeId);
+
+	List<CandidateTopic> findCandidateTopics(@Param("placeId") Long placeId, @Param("memberId") Long memberId);
+
+	List<RagDocumentRow> findRagDocuments(Long placeId);
+
+	LearningProfileRow findLearningProfile(Long childId);
+
+	void insertSession(LearningSession session);
+
+	void updateSessionStart(@Param("sessionId") Long sessionId, @Param("topicId") Long topicId,
+			@Param("isFallback") boolean isFallback);
+
+	SessionRow findSession(Long sessionId);
+
+	void insertTurn(ChatTurn turn);
+}

@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.onestep.server.domain.game.mapper.GameMapper">
+
+    <select id="findPlaces" resultType="com.onestep.server.domain.game.model.GamePlace">
+        SELECT p.place_id,
+               p.code,
+               p.name,
+               n.npc_id,
+               n.name      AS npc_name,
+               n.model_key AS npc_model_key
+        FROM places p
+                 LEFT JOIN npcs n ON n.npc_id = p.npc_id
+        ORDER BY p.place_id
+    </select>
+
+    <select id="findPlaceContext" resultType="com.onestep.server.domain.game.model.PlaceContext">
+        SELECT p.place_id,
+               p.code,
+               p.name,
+               p.default_content,
+               n.name        AS npc_name,
+               n.personality AS npc_personality
+        FROM places p
+                 LEFT JOIN npcs n ON n.npc_id = p.npc_id
+        WHERE p.place_id = #{placeId}
+    </select>
+
+    <select id="findCandidateTopics" resultType="com.onestep.server.domain.game.model.CandidateTopic">
+        SELECT topic_id,
+               title,
+               npc_emotion,
+               situation,
+               target_skill,
+               difficulty,
+               is_default
+        FROM practice_topics
+        WHERE place_id = #{placeId}
+          AND deleted_at IS NULL
+          AND (is_default = TRUE OR member_id = #{memberId})
+        ORDER BY is_default DESC, topic_id
+    </select>
+
+    <select id="findRagDocuments" resultType="com.onestep.server.domain.game.model.RagDocumentRow">
+        SELECT r.doc_id,
+               p.code AS place_code,
+               r.target_skill,
+               r.title,
+               r.content,
+               r.source
+        FROM rag_documents r
+                 LEFT JOIN places p ON p.place_id = r.place_id
+        WHERE r.place_id IS NULL
+           OR r.place_id = #{placeId}
+        ORDER BY r.doc_id
+    </select>
+
+    <select id="findLearningProfile" resultType="com.onestep.server.domain.game.model.LearningProfileRow">
+        SELECT completed_session_count,
+               recent_topic_ids,
+               confused_emotion_pairs,
+               weak_turn_role,
+               recent_closing_choices,
+               last_home_mission
+        FROM child_learning_profiles
+        WHERE child_id = #{childId}
+    </select>
+
+    <insert id="insertSession" useGeneratedKeys="true" keyProperty="sessionId">
+        INSERT INTO learning_sessions (child_id, topic_id)
+        VALUES (#{childId}, #{topicId})
+    </insert>
+
+    <update id="updateSessionStart">
+        UPDATE learning_sessions
+        SET topic_id    = #{topicId},
+            is_fallback = #{isFallback}
+        WHERE session_id = #{sessionId}
+    </update>
+
+    <select id="findSession" resultType="com.onestep.server.domain.game.model.SessionRow">
+        SELECT s.session_id,
+               s.child_id,
+               c.member_id,
+               s.topic_id,
+               s.status,
+               s.closing_choice,
+               s.is_fallback,
+               s.started_at,
+               p.place_id,
+               p.code         AS place_code,
+               p.default_content,
+               n.name         AS npc_name,
+               t.title        AS topic_title,
+               t.situation    AS topic_situation,
+               t.npc_emotion,
+               t.target_skill,
+               c.nickname     AS child_nickname,
+               c.comm_level,
+               c.birth_date,
+               c.interests
+        FROM learning_sessions s
+                 JOIN child_profiles c ON c.child_id = s.child_id
+                 JOIN practice_topics t ON t.topic_id = s.topic_id
+                 JOIN places p ON p.place_id = t.place_id
+                 LEFT JOIN npcs n ON n.npc_id = p.npc_id
+        WHERE s.session_id = #{sessionId}
+    </select>
+
+    <insert id="insertTurn" useGeneratedKeys="true" keyProperty="turnId">
+        INSERT INTO chat_turns (session_id, turn_no, turn_role, npc_line, choices, hint)
+        VALUES (#{sessionId}, #{turnNo}, #{turnRole}, #{npcLine}, #{choices}, #{hint})
+    </insert>
+
+</mapper>
