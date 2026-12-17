@@ -112,4 +112,27 @@
         VALUES (#{sessionId}, #{turnNo}, #{turnRole}, #{npcLine}, #{choices}, #{hint})
     </insert>
 
+    <select id="findTurn" resultType="com.onestep.server.domain.game.model.ChatTurn">
+        SELECT turn_id, session_id, turn_no, turn_role, npc_line, choices, hint
+        FROM chat_turns
+        WHERE session_id = #{sessionId}
+          AND turn_no = #{turnNo}
+    </select>
+
+    <select id="countAnswers" resultType="int">
+        SELECT COUNT(*)
+        FROM chat_answers
+        WHERE turn_id = #{turnId}
+    </select>
+
+    <insert id="insertAnswer" useGeneratedKeys="true" keyProperty="answerId">
+        INSERT INTO chat_answers (turn_id, attempt_no, answer_text, is_correct, is_unknown, is_blocked)
+        VALUES (#{turnId}, #{attemptNo}, #{answerText}, #{isCorrect}, #{isUnknown}, #{isBlocked})
+    </insert>
+
+    <insert id="insertAlert">
+        INSERT INTO guardian_alerts (session_id, source, category)
+        VALUES (#{sessionId}, #{source}, #{category})
+    </insert>
+
 </mapper>

@@ -1,0 +1,151 @@
+package com.onestep.server.domain.game.service;
+
+import com.onestep.server.domain.game.dto.GameAnswerRequest;
+import com.onestep.server.domain.game.dto.GameAnswerResponse;
+import com.onestep.server.domain.game.dto.GameTurnResponse;
+import com.onestep.server.domain.game.dto.TimingsResponse;
+import com.onestep.server.domain.game.error.GameErrorCode;
+import com.onestep.server.domain.game.mapper.GameMapper;
+import com.onestep.server.domain.game.model.AnswerResult;
+import com.onestep.server.domain.game.model.ChatAnswer;
+import com.onestep.server.domain.game.model.ChatTurn;
+import com.onestep.server.domain.game.model.DefaultContent;
+import com.onestep.server.domain.game.model.SessionRow;
+import com.onestep.server.global.error.BusinessException;
+import com.onestep.server.global.error.CommonErrorCode;
+import com.onestep.server.global.json.JsonConverter;
+import com.onestep.server.infra.ai.AiCallException;
+import com.onestep.server.infra.ai.AiClient;
+import com.onestep.server.infra.ai.dto.AiDialogue;
+import com.onestep.server.infra.ai.dto.AiSafety;
+import java.util.Set;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionTemplate;
+
+@Service
+@RequiredArgsConstructor
+public class GameAnswerService {
+
+	private static final String STATUS_CHAT = "CHAT";
+	private static final String SOURCE_SHORT_CHAT = "SHORT_CHAT";
+	private static final Set<String> ALERT_CATEGORIES = Set.of("SELF_HARM", "VIOLENCE", "ANXIETY");
+
+	private final GameMapper gameMapper;
+	private final GameSessionReader sessionReader;
+	private final ChatTurnConverter chatTurnConverter;
+	private final AiClient aiClient;
+	private final JsonConverter jsonConverter;
+	private final TransactionTemplate transactionTemplate;
+
+	public GameAnswerResponse answer(Long memberId, Long sessionId, GameAnswerRequest request) {
+		SessionRow session = sessionReader.getOwnedSession(memberId, sessionId);
+		if (!STATUS_CHAT.equals(session.getStatus())) {
+			throw new BusinessException(GameErrorCode.INVALID_STATUS);
+		}
+		ChatTurn turn = gameMapper.findTurn(sessionId, request.turnNo());
+		if (turn == null || gameMapper.findTurn(sessionId, request.turnNo() + 1) != null) {
+			throw new BusinessException(GameErrorCode.INVALID_STATUS);
+		}
+		AiDialogue.Choice choice = chatTurnConverter.readChoices(turn).stream()
+				.filter(c -> c.index() == request.choiceIndex())
+				.findFirst()
+				.orElseThrow(() -> new BusinessException(CommonErrorCode.INVALID_INPUT));
+		int attemptNo = gameMapper.countAnswers(turn.getTurnId()) + 1;
+
+		if (request.freeText() != null && !request.freeText().isBlank()) {
+			AiSafety.Response safety = aiClient.checkSafety(new AiSafety.Request(SOURCE_SHORT_CHAT, request.freeText()));
+			if (safety.blocked()) {
+				saveBlocked(sessionId, turn, attemptNo, request.freeText(),
+						safety.shouldCreateAlert() ? safety.category() : null);
+				return GameAnswerResponse.blocked(safety.stabilizingMessage());
+			}
+		}
+
+		if (Boolean.TRUE.equals(choice.isCorrect())) {
+			return answerCorrect(session, turn, choice, attemptNo, request);
+		}
+		return answerWrong(session, turn, choice, attemptNo, request);
+	}
+
+	private GameAnswerResponse answerCorrect(SessionRow session, ChatTurn turn, AiDialogue.Choice choice,
+			int attemptNo, GameAnswerRequest request) {
+		AiDialogue.Turn nextTurn;
+		String praise;
+		int delay;
+		if (session.getIsFallback()) {
+			nextTurn = defaultContent(session).turn(turn.getTurnNo() + 1);
+			praise = choice.npcReaction();
+			delay = TimingsResponse.of(session.getCommLevel()).dialogueTransitionDelayMs();
+		} else {
+			AiDialogue.NextTurnResponse response = aiClient.nextTurn(session.getSessionId(),
+					new AiDialogue.NextTurnRequest(turn.getTurnNo(), choice.index(), choice.text(),
+							session.getPlaceCode(), request.responseLatencyMs()));
+			if (response == null || response.nextTurn() == null) {
+				throw new AiCallException();
+			}
+			nextTurn = response.nextTurn();
+			praise = response.praiseReaction();
+			delay = response.recommendedTransitionDelayMs() != null ? response.recommendedTransitionDelayMs()
+					: TimingsResponse.of(session.getCommLevel()).dialogueTransitionDelayMs();
+		}
+
+		transactionTemplate.executeWithoutResult(status -> {
+			gameMapper.insertAnswer(answer(turn, attemptNo, choice.text(), true, false, false));
+			gameMapper.insertTurn(chatTurnConverter.toChatTurn(session.getSessionId(), nextTurn));
+		});
+		return GameAnswerResponse.correct(praise, GameTurnResponse.from(nextTurn), delay);
+	}
+
+	private GameAnswerResponse answerWrong(SessionRow session, ChatTurn turn, AiDialogue.Choice choice,
+			int attemptNo, GameAnswerRequest request) {
+		boolean unknown = choice.isUnknown();
+		String reaction;
+		boolean highlight;
+		if (session.getIsFallback()) {
+			reaction = choice.npcReaction();
+			highlight = attemptNo >= 2;
+		} else {
+			AiDialogue.RefineResponse response = aiClient.refine(session.getSessionId(),
+					new AiDialogue.RefineRequest(turn.getTurnNo(), choice.index(), choice.text(), unknown, attemptNo,
+							request.freeText(), session.getPlaceCode(), request.responseLatencyMs()));
+			if (response == null) {
+				throw new AiCallException();
+			}
+			if (response.isBlocked()) {
+				saveBlocked(session.getSessionId(), turn, attemptNo, choice.text(), response.alertCategory());
+				return GameAnswerResponse.blocked(response.stabilizingMessage());
+			}
+			reaction = response.npcReaction() != null ? response.npcReaction() : choice.npcReaction();
+			highlight = response.highlightCorrectChoice();
+		}
+
+		gameMapper.insertAnswer(answer(turn, attemptNo, choice.text(), unknown ? null : false, unknown, false));
+		return GameAnswerResponse.retry(unknown ? AnswerResult.UNKNOWN : AnswerResult.RETRY, reaction, highlight);
+	}
+
+	private void saveBlocked(Long sessionId, ChatTurn turn, int attemptNo, String text, String alertCategory) {
+		transactionTemplate.executeWithoutResult(status -> {
+			gameMapper.insertAnswer(answer(turn, attemptNo, text, null, false, true));
+			if (alertCategory != null && ALERT_CATEGORIES.contains(alertCategory)) {
+				gameMapper.insertAlert(sessionId, SOURCE_SHORT_CHAT, alertCategory);
+			}
+		});
+	}
+
+	private DefaultContent defaultContent(SessionRow session) {
+		return jsonConverter.read(session.getDefaultContent(), DefaultContent.class);
+	}
+
+	private static ChatAnswer answer(ChatTurn turn, int attemptNo, String text, Boolean correct, boolean unknown,
+			boolean blocked) {
+		return ChatAnswer.builder()
+				.turnId(turn.getTurnId())
+				.attemptNo(attemptNo)
+				.answerText(text)
+				.isCorrect(correct)
+				.isUnknown(unknown)
+				.isBlocked(blocked)
+				.build();
+	}
+}

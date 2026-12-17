@@ -7,7 +7,6 @@ import com.onestep.server.domain.game.dto.GameTurnResponse;
 import com.onestep.server.domain.game.dto.TimingsResponse;
 import com.onestep.server.domain.game.mapper.GameMapper;
 import com.onestep.server.domain.game.model.CandidateTopic;
-import com.onestep.server.domain.game.model.ChatTurn;
 import com.onestep.server.domain.game.model.DefaultContent;
 import com.onestep.server.domain.game.model.LearningSession;
 import com.onestep.server.domain.game.model.PlaceContext;
@@ -31,6 +30,7 @@ public class GameSessionService {
 	private final GameSessionReader sessionReader;
 	private final AiContextFactory aiContextFactory;
 	private final AiClient aiClient;
+	private final ChatTurnConverter chatTurnConverter;
 	private final JsonConverter jsonConverter;
 	private final TransactionTemplate transactionTemplate;
 
@@ -61,7 +61,7 @@ public class GameSessionService {
 
 		transactionTemplate.executeWithoutResult(status -> {
 			gameMapper.updateSessionStart(session.getSessionId(), start.topic().getTopicId(), start.fallback());
-			gameMapper.insertTurn(toChatTurn(session.getSessionId(), start.firstTurn()));
+			gameMapper.insertTurn(chatTurnConverter.toChatTurn(session.getSessionId(), start.firstTurn()));
 		});
 
 		return new GameStartResponse(
@@ -104,17 +104,6 @@ public class GameSessionService {
 					.orElse(candidates.getFirst());
 			return new DialogueStart(topic, content.turn(1), true, TimingsResponse.of(child.getCommLevel()));
 		}
-	}
-
-	private ChatTurn toChatTurn(Long sessionId, AiDialogue.Turn turn) {
-		return ChatTurn.builder()
-				.sessionId(sessionId)
-				.turnNo(turn.turnNo())
-				.turnRole(turn.turnRole())
-				.npcLine(turn.npcLine())
-				.choices(jsonConverter.write(turn.choices()))
-				.hint(turn.hint())
-				.build();
 	}
 
 	private static AiDialogue.TopicCandidate toCandidate(CandidateTopic topic, String placeCode) {

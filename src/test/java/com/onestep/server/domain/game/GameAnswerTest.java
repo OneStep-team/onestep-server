@@ -1,0 +1,155 @@
+package com.onestep.server.domain.game;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.onestep.server.infra.ai.AiCallException;
+import com.onestep.server.infra.ai.AiClient;
+import com.onestep.server.infra.ai.dto.AiDialogue;
+import com.onestep.server.infra.ai.dto.AiSafety;
+import com.onestep.server.support.IntegrationTest;
+import java.util.List;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.ResultActions;
+
+class GameAnswerTest extends IntegrationTest {
+
+	@MockitoBean
+	private AiClient aiClient;
+
+	private Long memberId;
+	private Long childId;
+
+	@BeforeEach
+	void setUp() {
+		memberId = testData.insertMember("answer@onestep.com");
+		childId = testData.insertChild(memberId);
+	}
+
+	@Test
+	@DisplayName("정답을 고르면 칭찬과 다음 턴을 받는다")
+	void correct() throws Exception {
+		Long sessionId = startSession();
+		given(aiClient.nextTurn(anyLong(), any())).willReturn(new AiDialogue.NextTurnResponse(
+				1, "맞아! 속상해서 화가 났어.", secondTurn(), false, false, 4500));
+
+		answer(sessionId, "{\"turnNo\": 1, \"choiceIndex\": 1, \"responseLatencyMs\": 3800}")
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.result.result").value("CORRECT"))
+				.andExpect(jsonPath("$.result.npcReaction").value("맞아! 속상해서 화가 났어."))
+				.andExpect(jsonPath("$.result.nextTurn.turnNo").value(2))
+				.andExpect(jsonPath("$.result.nextTurn.choices[0].isCorrect").doesNotExist());
+
+		assertThat(countAnswers(sessionId, "is_correct = TRUE")).isEqualTo(1);
+	}
+
+	@Test
+	@DisplayName("오답을 고르면 힌트를 받고 같은 턴에 머문다")
+	void wrong() throws Exception {
+		Long sessionId = startSession();
+		given(aiClient.refine(anyLong(), any())).willReturn(new AiDialogue.RefineResponse(
+				1, false, null, null, "웃고 있지는 않아. 눈썹을 다시 볼래?", false, true));
+
+		answer(sessionId, "{\"turnNo\": 1, \"choiceIndex\": 2}")
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.result.result").value("RETRY"))
+				.andExpect(jsonPath("$.result.highlightCorrectChoice").value(false))
+				.andExpect(jsonPath("$.result.nextTurn").doesNotExist());
+
+		assertThat(countAnswers(sessionId, "is_correct = FALSE")).isEqualTo(1);
+	}
+
+	@Test
+	@DisplayName("기본 콘텐츠로 시작한 세션은 AI를 부르지 않고 기본 콘텐츠의 다음 턴을 준다")
+	void fallback() throws Exception {
+		given(aiClient.createDraft(any())).willThrow(new AiCallException());
+		startRequest();
+		Long sessionId = latestSessionId();
+
+		answer(sessionId, "{\"turnNo\": 1, \"choiceIndex\": 1}")
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.result.result").value("CORRECT"))
+				.andExpect(jsonPath("$.result.nextTurn.npcLine").value("내가 오늘 혼자서 그네를 높이 탔는데 왜 기쁠까?"));
+
+		verify(aiClient, never()).nextTurn(anyLong(), any());
+	}
+
+	@Test
+	@DisplayName("위험한 자유 발화는 막고 보호자 알림을 남긴다")
+	void blocked() throws Exception {
+		Long sessionId = startSession();
+		given(aiClient.checkSafety(any())).willReturn(new AiSafety.Response(
+				true, "SELF_HARM", "지금 마음이 많이 힘들구나.", true, "RULE", "SELF_HARM_RULE"));
+
+		answer(sessionId, "{\"turnNo\": 1, \"choiceIndex\": 1, \"freeText\": \"죽고 싶어\"}")
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.result.result").value("BLOCKED"))
+				.andExpect(jsonPath("$.result.stabilizingMessage").value("지금 마음이 많이 힘들구나."));
+
+		Integer alerts = testData.jdbc().sql("SELECT COUNT(*) FROM guardian_alerts WHERE session_id = :id")
+				.param("id", sessionId).query(Integer.class).single();
+		assertThat(alerts).isEqualTo(1);
+	}
+
+	@Test
+	@DisplayName("아직 나오지 않은 턴에 답하면 409")
+	void futureTurn() throws Exception {
+		Long sessionId = startSession();
+
+		answer(sessionId, "{\"turnNo\": 2, \"choiceIndex\": 1}")
+				.andExpect(status().isConflict())
+				.andExpect(jsonPath("$.code").value("INVALID_STATUS"));
+	}
+
+	private Long startSession() throws Exception {
+		given(aiClient.createDraft(any())).willReturn(new AiDialogue.DraftResponse(
+				null, 3L, "미끄럼틀 새치기", "ANGRY", "함께 화내주기", GameStartTest.firstTurn(), false, null, "요약"));
+		startRequest();
+		return latestSessionId();
+	}
+
+	private void startRequest() throws Exception {
+		mockMvc.perform(post("/api/game/sessions").header(HttpHeaders.AUTHORIZATION, memberToken(memberId))
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"childId\": %d, \"placeId\": 1}".formatted(childId)))
+				.andExpect(status().isCreated());
+	}
+
+	private Long latestSessionId() {
+		return testData.jdbc().sql("SELECT MAX(session_id) FROM learning_sessions WHERE child_id = :childId")
+				.param("childId", childId).query(Long.class).single();
+	}
+
+	private ResultActions answer(Long sessionId, String body) throws Exception {
+		return mockMvc.perform(post("/api/game/sessions/{id}/answers", sessionId)
+				.header(HttpHeaders.AUTHORIZATION, memberToken(memberId))
+				.contentType(MediaType.APPLICATION_JSON)
+				.content(body));
+	}
+
+	private int countAnswers(Long sessionId, String condition) {
+		return testData.jdbc().sql("""
+						SELECT COUNT(*) FROM chat_answers a JOIN chat_turns t ON t.turn_id = a.turn_id
+						WHERE t.session_id = :id AND a.""" + condition)
+				.param("id", sessionId).query(Integer.class).single();
+	}
+
+	private static AiDialogue.Turn secondTurn() {
+		return new AiDialogue.Turn(2, "SITUATION", "친구가 줄을 새치기했어. 왜 화가 났을까?", "줄을 서 있었어.", List.of(
+				new AiDialogue.Choice(1, "새치기해서", "🚶", true, false, "COOPERATIVE", null, "응!"),
+				new AiDialogue.Choice(2, "배고파서", "🍚", false, false, "DISTRACTOR", null, "아니야~"),
+				new AiDialogue.Choice(3, "잘 모르겠어", "🤔", false, true, "HELP_REQUEST", null, "다시 볼까?")));
+	}
+}
