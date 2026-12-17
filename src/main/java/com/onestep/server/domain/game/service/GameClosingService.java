@@ -27,6 +27,7 @@ public class GameClosingService {
 	private final GameSessionReader sessionReader;
 	private final ChatTurnConverter chatTurnConverter;
 	private final AiClient aiClient;
+	private final SessionCompleter sessionCompleter;
 	private final TransactionTemplate transactionTemplate;
 
 	public GameClosingResponse close(Long memberId, Long sessionId, GameClosingRequest request) {
@@ -44,7 +45,7 @@ public class GameClosingService {
 		if (request.choice() == ClosingChoice.QUIT) {
 			transactionTemplate.executeWithoutResult(status -> {
 				saveClosingAnswer(closingTurn, answerText);
-				gameMapper.updateSessionStatus(sessionId, "DONE", ClosingChoice.QUIT.name(), true);
+				sessionCompleter.complete(sessionId, ClosingChoice.QUIT.name());
 			});
 			return GameClosingResponse.done();
 		}
@@ -61,6 +62,15 @@ public class GameClosingService {
 			gameMapper.updateSessionStatus(sessionId, "READY", ClosingChoice.VIDEO_LETTER.name(), false);
 		});
 		return GameClosingResponse.ready(prepare);
+	}
+
+	public GameClosingResponse finish(Long memberId, Long sessionId) {
+		SessionRow session = sessionReader.getOwnedSession(memberId, sessionId);
+		if (!"READY".equals(session.getStatus()) && !"CALL".equals(session.getStatus())) {
+			throw new BusinessException(GameErrorCode.INVALID_STATUS);
+		}
+		sessionCompleter.complete(sessionId, null);
+		return GameClosingResponse.done();
 	}
 
 	private void saveClosingAnswer(ChatTurn closingTurn, String answerText) {

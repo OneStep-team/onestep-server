@@ -87,6 +87,7 @@
                s.closing_choice,
                s.is_fallback,
                s.started_at,
+               s.ended_at,
                p.place_id,
                p.code         AS place_code,
                p.default_content,
@@ -163,5 +164,32 @@
                 #{eyeContactRatio}, #{speechText}, #{isExpressionOk}, #{isSpeechOk}, #{isSuccess}, #{exceptionType},
                 #{isBlocked})
     </insert>
+
+    <select id="findTurns" resultType="com.onestep.server.domain.game.model.ChatTurn">
+        SELECT turn_id, session_id, turn_no, turn_role, npc_line, choices, hint
+        FROM chat_turns
+        WHERE session_id = #{sessionId}
+        ORDER BY turn_no
+    </select>
+
+    <select id="findAnswers" resultType="com.onestep.server.domain.game.model.AnswerRow">
+        SELECT t.turn_no,
+               a.attempt_no,
+               a.answer_text,
+               a.is_correct,
+               a.is_unknown,
+               a.is_blocked
+        FROM chat_answers a
+                 JOIN chat_turns t ON t.turn_id = a.turn_id
+        WHERE t.session_id = #{sessionId}
+        ORDER BY t.turn_no, a.attempt_no
+    </select>
+
+    <select id="findAlerts" resultType="com.onestep.server.domain.game.model.AlertRow">
+        SELECT source, category, created_at
+        FROM guardian_alerts
+        WHERE session_id = #{sessionId}
+        ORDER BY alert_id
+    </select>
 
 </mapper>

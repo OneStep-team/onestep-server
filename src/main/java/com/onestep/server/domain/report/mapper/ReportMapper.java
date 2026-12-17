@@ -1,6 +1,7 @@
 package com.onestep.server.domain.report.mapper;
 
 import com.onestep.server.domain.report.model.DailyCount;
+import com.onestep.server.domain.report.model.LearningProfileUpsert;
 import com.onestep.server.domain.report.model.ReportRow;
 import com.onestep.server.domain.report.model.ReportSummary;
 import java.time.LocalDateTime;
@@ -17,4 +18,15 @@ public interface ReportMapper {
 
 	List<DailyCount> countDailyByMemberId(@Param("memberId") Long memberId, @Param("from") LocalDateTime from,
 			@Param("to") LocalDateTime to);
+
+	void insertReport(Long sessionId);
+
+	void updateStatus(@Param("reportId") Long reportId, @Param("status") String status);
+
+	void updateDone(@Param("sessionId") Long sessionId, @Param("summary") String summary,
+			@Param("homeMission") String homeMission, @Param("detail") String detail);
+
+	void updateFailed(Long sessionId);
+
+	void upsertLearningProfile(LearningProfileUpsert profile);
 }
