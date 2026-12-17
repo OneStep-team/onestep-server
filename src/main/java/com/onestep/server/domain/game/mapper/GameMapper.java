@@ -1,6 +1,7 @@
 package com.onestep.server.domain.game.mapper;
 
 import com.onestep.server.domain.game.model.CandidateTopic;
+import com.onestep.server.domain.game.model.ChatAnswer;
 import com.onestep.server.domain.game.model.ChatTurn;
 import com.onestep.server.domain.game.model.GamePlace;
 import com.onestep.server.domain.game.model.LearningProfileRow;
@@ -33,4 +34,13 @@ public interface GameMapper {
 	SessionRow findSession(Long sessionId);
 
 	void insertTurn(ChatTurn turn);
+
+	ChatTurn findTurn(@Param("sessionId") Long sessionId, @Param("turnNo") int turnNo);
+
+	int countAnswers(Long turnId);
+
+	void insertAnswer(ChatAnswer answer);
+
+	void insertAlert(@Param("sessionId") Long sessionId, @Param("source") String source,
+			@Param("category") String category);
 }
