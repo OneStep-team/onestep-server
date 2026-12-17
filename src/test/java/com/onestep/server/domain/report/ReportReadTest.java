@@ -5,7 +5,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.onestep.server.support.IntegrationTest;
-import java.math.BigDecimal;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -20,12 +19,6 @@ class ReportReadTest extends IntegrationTest {
 	void setUp() {
 		memberId = testData.insertMember("report@onestep.com");
 		Long sessionId = testData.insertSession(testData.insertChild(memberId), 1L);
-		Long emotionTurn = testData.insertTurn(sessionId, 1, "EMOTION");
-		testData.insertAnswer(emotionTurn, 1, false, false);
-		testData.insertAnswer(emotionTurn, 2, true, false);
-		Long situationTurn = testData.insertTurn(sessionId, 2, "SITUATION");
-		testData.insertAnswer(situationTurn, 1, false, true);
-		testData.insertAttempt(sessionId, 1, "HAPPY", "NEUTRAL", new BigDecimal("64.50"), false);
 		reportId = testData.insertReport(sessionId, "DONE");
 	}
 
@@ -40,18 +33,18 @@ class ReportReadTest extends IntegrationTest {
 	}
 
 	@Test
-	@DisplayName("리포트 상세에 세션, 턴, 영상편지 시도가 묶여 나온다")
+	@DisplayName("리포트 상세에 AI가 정리한 summary와 연습 주제 제목이 나온다")
 	void detail() throws Exception {
 		mockMvc.perform(get("/api/reports/{id}", reportId).header(HttpHeaders.AUTHORIZATION, guardianToken(memberId)))
 				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.result.reportId").value(reportId))
+				.andExpect(jsonPath("$.result.status").value("DONE"))
 				.andExpect(jsonPath("$.result.summary").value("기쁨 감정은 잘 읽었어요."))
-				.andExpect(jsonPath("$.result.session.npcEmotion").value("HAPPY"))
-				.andExpect(jsonPath("$.result.session.closingChoice").value("VIDEO_LETTER"))
-				.andExpect(jsonPath("$.result.turns[0].turnRole").value("EMOTION"))
-				.andExpect(jsonPath("$.result.turns[0].isCorrect").value(true))
-				.andExpect(jsonPath("$.result.turns[1].unknownCount").value(1))
-				.andExpect(jsonPath("$.result.attempts[0].detectedEmotion").value("NEUTRAL"))
-				.andExpect(jsonPath("$.result.attempts[0].isSuccess").value(false));
+				.andExpect(jsonPath("$.result.homeMission").value("가족의 표정을 보고 기분을 맞혀 보세요."))
+				.andExpect(jsonPath("$.result.topicTitle").value("케이크 고르기"))
+				.andExpect(jsonPath("$.result.startedAt").exists())
+				.andExpect(jsonPath("$.result.turns").doesNotExist())
+				.andExpect(jsonPath("$.result.attempts").doesNotExist());
 	}
 
 	@Test
