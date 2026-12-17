@@ -1,8 +1,10 @@
 package com.onestep.server.domain.topic.controller;
 
 import com.onestep.server.domain.topic.dto.TopicDetailResponse;
+import com.onestep.server.domain.topic.dto.TopicDraftResponse;
 import com.onestep.server.domain.topic.dto.TopicIdResponse;
 import com.onestep.server.domain.topic.dto.TopicRequest;
+import com.onestep.server.domain.topic.dto.TopicSummarizeRequest;
 import com.onestep.server.domain.topic.model.TopicSummary;
 import com.onestep.server.domain.topic.service.TopicService;
 import com.onestep.server.global.response.ApiResponse;
@@ -45,6 +47,11 @@ public class TopicController {
 	public ApiResponse<TopicIdResponse> createTopic(@AuthenticationPrincipal AuthMember authMember,
 			@Valid @RequestBody TopicRequest request) {
 		return ApiResponse.created(topicService.createTopic(authMember.memberId(), request));
+	}
+
+	@PostMapping("/summarize")
+	public ApiResponse<TopicDraftResponse> summarizeTopic(@Valid @RequestBody TopicSummarizeRequest request) {
+		return ApiResponse.ok(topicService.summarizeTopic(request));
 	}
 
 	@PutMapping("/{topicId}")

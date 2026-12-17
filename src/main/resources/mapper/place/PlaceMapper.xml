@@ -26,4 +26,8 @@
         SELECT EXISTS(SELECT 1 FROM places WHERE place_id = #{placeId})
     </select>
 
+    <select id="findCodeById" resultType="string">
+        SELECT code FROM places WHERE place_id = #{placeId}
+    </select>
+
 </mapper>

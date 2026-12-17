@@ -13,4 +13,6 @@ public interface PlaceMapper {
 	List<PlaceOptionResponse> findAllOptions();
 
 	boolean existsById(Long placeId);
+
+	String findCodeById(Long placeId);
 }
