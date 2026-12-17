@@ -1,0 +1,103 @@
+package com.onestep.server.domain.game;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.BDDMockito.given;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.onestep.server.infra.ai.AiCallException;
+import com.onestep.server.infra.ai.AiClient;
+import com.onestep.server.infra.ai.dto.AiDialogue;
+import com.onestep.server.support.IntegrationTest;
+import java.util.List;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+
+class GameStartTest extends IntegrationTest {
+
+	@MockitoBean
+	private AiClient aiClient;
+
+	private Long memberId;
+	private Long childId;
+
+	@BeforeEach
+	void setUp() {
+		memberId = testData.insertMember("game@onestep.com");
+		childId = testData.insertChild(memberId);
+	}
+
+	@Test
+	@DisplayName("아이 토큰(MEMBER)으로 마을 장소와 NPC 목록을 본다")
+	void places() throws Exception {
+		mockMvc.perform(get("/api/game/places").header(HttpHeaders.AUTHORIZATION, memberToken(memberId)))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.result[0].code").value("PLAYGROUND"))
+				.andExpect(jsonPath("$.result[0].npc.name").value("민수"));
+	}
+
+	@Test
+	@DisplayName("대화를 시작하면 AI가 고른 주제와 1턴을 받고, 정답 여부는 내려주지 않는다")
+	void start() throws Exception {
+		given(aiClient.createDraft(any())).willReturn(new AiDialogue.DraftResponse(
+				null, 3L, "미끄럼틀 새치기", "ANGRY", "함께 화내주기", firstTurn(), false, null, "요약"));
+
+		mockMvc.perform(post("/api/game/sessions").header(HttpHeaders.AUTHORIZATION, memberToken(memberId))
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"childId\": %d, \"placeId\": 1}".formatted(childId)))
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.result.sessionId").isNumber())
+				.andExpect(jsonPath("$.result.topicTitle").value("미끄럼틀 새치기"))
+				.andExpect(jsonPath("$.result.turn.npcLine").value("내 표정을 보고 어떤 기분일까?"))
+				.andExpect(jsonPath("$.result.turn.choices[0].text").value("화났어"))
+				.andExpect(jsonPath("$.result.turn.choices[0].isCorrect").doesNotExist())
+				.andExpect(jsonPath("$.result.timings.dialogueTransitionDelayMs").value(4500))
+				.andExpect(jsonPath("$.result.isFallback").value(false));
+
+		Integer turns = testData.jdbc().sql("""
+						SELECT COUNT(*) FROM chat_turns t JOIN learning_sessions s ON s.session_id = t.session_id
+						WHERE s.child_id = :childId AND s.topic_id = 3
+						""")
+				.param("childId", childId).query(Integer.class).single();
+		assertThat(turns).isEqualTo(1);
+	}
+
+	@Test
+	@DisplayName("AI 서버가 응답하지 않으면 장소 기본 콘텐츠로 시작한다")
+	void fallback() throws Exception {
+		given(aiClient.createDraft(any())).willThrow(new AiCallException());
+
+		mockMvc.perform(post("/api/game/sessions").header(HttpHeaders.AUTHORIZATION, memberToken(memberId))
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"childId\": %d, \"placeId\": 1}".formatted(childId)))
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.result.topicTitle").value("그네를 높이 탄 날"))
+				.andExpect(jsonPath("$.result.turn.npcLine").value("나 오늘 그네를 타서 신났는데 내 표정이 어때 보여?"))
+				.andExpect(jsonPath("$.result.isFallback").value(true));
+	}
+
+	@Test
+	@DisplayName("다른 보호자의 아이로는 시작할 수 없다")
+	void otherChild() throws Exception {
+		Long otherChildId = testData.insertChild(testData.insertMember("other-game@onestep.com"));
+
+		mockMvc.perform(post("/api/game/sessions").header(HttpHeaders.AUTHORIZATION, memberToken(memberId))
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"childId\": %d, \"placeId\": 1}".formatted(otherChildId)))
+				.andExpect(status().isForbidden());
+	}
+
+	static AiDialogue.Turn firstTurn() {
+		return new AiDialogue.Turn(1, "EMOTION", "내 표정을 보고 어떤 기분일까?", "눈썹이 찌푸려져 있어.", List.of(
+				new AiDialogue.Choice(1, "화났어", "😠", true, false, "COOPERATIVE", null, "맞아! 속상해서 화가 났어."),
+				new AiDialogue.Choice(2, "기뻐", "😄", false, false, "DISTRACTOR", null, "웃고 있지는 않아."),
+				new AiDialogue.Choice(3, "잘 모르겠어", "🤔", false, true, "HELP_REQUEST", null, "눈썹을 봐 줄래?")));
+	}
+}
