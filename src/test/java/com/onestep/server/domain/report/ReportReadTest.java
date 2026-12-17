@@ -28,7 +28,7 @@ class ReportReadTest extends IntegrationTest {
 		mockMvc.perform(get("/api/reports").header(HttpHeaders.AUTHORIZATION, guardianToken(memberId)))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.result[0].reportId").value(reportId))
-				.andExpect(jsonPath("$.result[0].topicTitle").value("케이크 고르기"))
+				.andExpect(jsonPath("$.result[0].topicTitle").value("그네를 높이 탄 날"))
 				.andExpect(jsonPath("$.result[0].status").value("DONE"));
 	}
 
@@ -41,7 +41,7 @@ class ReportReadTest extends IntegrationTest {
 				.andExpect(jsonPath("$.result.status").value("DONE"))
 				.andExpect(jsonPath("$.result.summary").value("기쁨 감정은 잘 읽었어요."))
 				.andExpect(jsonPath("$.result.homeMission").value("가족의 표정을 보고 기분을 맞혀 보세요."))
-				.andExpect(jsonPath("$.result.topicTitle").value("케이크 고르기"))
+				.andExpect(jsonPath("$.result.topicTitle").value("그네를 높이 탄 날"))
 				.andExpect(jsonPath("$.result.startedAt").exists())
 				.andExpect(jsonPath("$.result.turns").doesNotExist())
 				.andExpect(jsonPath("$.result.attempts").doesNotExist());
