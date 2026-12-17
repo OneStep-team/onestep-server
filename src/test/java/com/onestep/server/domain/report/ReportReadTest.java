@@ -33,7 +33,7 @@ class ReportReadTest extends IntegrationTest {
 	}
 
 	@Test
-	@DisplayName("리포트 상세에 AI가 정리한 summary와 연습 주제 제목이 나온다")
+	@DisplayName("리포트 상세에 AI가 정리한 summary, 분석, 지표와 연습 주제 제목이 나온다")
 	void detail() throws Exception {
 		mockMvc.perform(get("/api/reports/{id}", reportId).header(HttpHeaders.AUTHORIZATION, guardianToken(memberId)))
 				.andExpect(status().isOk())
@@ -41,6 +41,8 @@ class ReportReadTest extends IntegrationTest {
 				.andExpect(jsonPath("$.result.status").value("DONE"))
 				.andExpect(jsonPath("$.result.summary").value("기쁨 감정은 잘 읽었어요."))
 				.andExpect(jsonPath("$.result.homeMission").value("가족의 표정을 보고 기분을 맞혀 보세요."))
+				.andExpect(jsonPath("$.result.detail.sessionOverview").value("생일 케이크 세션"))
+				.andExpect(jsonPath("$.result.metrics.overallFirstTryAccuracy").value(66.7))
 				.andExpect(jsonPath("$.result.topicTitle").value("그네를 높이 탄 날"))
 				.andExpect(jsonPath("$.result.startedAt").exists())
 				.andExpect(jsonPath("$.result.turns").doesNotExist())

@@ -13,6 +13,8 @@ public class ReportRow {
 	private String status;
 	private String summary;
 	private String homeMission;
+	private String detail;
+	private String metrics;
 	private String topicTitle;
 	private LocalDateTime startedAt;
 }
