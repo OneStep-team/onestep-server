@@ -14,6 +14,24 @@
         ORDER BY p.place_id
     </select>
 
+    <select id="findTopics" resultType="com.onestep.server.domain.game.model.GameTopic">
+        SELECT t.topic_id,
+               t.place_id,
+               t.title,
+               t.npc_emotion,
+               t.is_default
+        FROM practice_topics t
+                 LEFT JOIN (SELECT s.topic_id,
+                                   MAX(s.started_at) AS last_started_at
+                            FROM learning_sessions s
+                                     JOIN child_profiles c ON c.child_id = s.child_id
+                            WHERE c.member_id = #{memberId}
+                            GROUP BY s.topic_id) p ON p.topic_id = t.topic_id
+        WHERE t.deleted_at IS NULL
+          AND (t.is_default = TRUE OR t.member_id = #{memberId})
+        ORDER BY t.place_id, p.last_started_at, t.is_default, t.topic_id
+    </select>
+
     <select id="findPlaceContext" resultType="com.onestep.server.domain.game.model.PlaceContext">
         SELECT p.place_id,
                p.code,
