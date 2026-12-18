@@ -61,7 +61,9 @@
                confused_emotion_pairs,
                weak_turn_role,
                recent_closing_choices,
-               last_home_mission
+               last_home_mission,
+               recent_episode_summaries,
+               emotion_stats
         FROM child_learning_profiles
         WHERE child_id = #{childId}
     </select>

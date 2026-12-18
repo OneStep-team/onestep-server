@@ -27,7 +27,7 @@ public class AiContextFactory {
 		int age = Period.between(birthDate, LocalDate.now(clock)).getYears();
 		if (profile == null) {
 			return new AiDialogue.ChildProfile(childId, nickname, age, commLevel, interests, DEFAULT_WEATHER, null,
-					0, null, null, null, null, null);
+					0, null, null, null, null, null, null, null);
 		}
 		return new AiDialogue.ChildProfile(childId, nickname, age, commLevel, interests, DEFAULT_WEATHER, null,
 				profile.getCompletedSessionCount(),
@@ -35,7 +35,9 @@ public class AiContextFactory {
 				jsonConverter.readTree(profile.getConfusedEmotionPairs()),
 				profile.getWeakTurnRole(),
 				jsonConverter.readTree(profile.getRecentClosingChoices()),
-				profile.getLastHomeMission());
+				profile.getLastHomeMission(),
+				jsonConverter.readTree(profile.getRecentEpisodeSummaries()),
+				jsonConverter.readTree(profile.getEmotionStats()));
 	}
 
 	public List<AiDialogue.RagDocument> ragDocuments(Long placeId) {
