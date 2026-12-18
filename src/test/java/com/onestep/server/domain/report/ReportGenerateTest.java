@@ -62,6 +62,25 @@ class ReportGenerateTest extends IntegrationTest {
 	}
 
 	@Test
+	@DisplayName("약한 턴이 없는(weakTurnRole null) 학습 요약도 저장하고 리포트를 DONE으로 둔다")
+	void generateWithoutWeakTurnRole() {
+		Long reportId = testData.insertReport(sessionId, "GENERATING");
+		given(aiClient.generateReport(any())).willReturn(new AiReport.Response(sessionId, "DONE",
+				"놀람 감정을 잘 읽었어요.", "놀란 표정 따라 하기", Map.of("sessionOverview", "무당벌레 세션"),
+				new AiReport.LearningProfile(1, List.of(6), List.of("무당벌레"), Map.of(), Map.of(), null,
+						List.of("VIDEO_LETTER"), "놀란 표정 따라 하기"),
+				false, false));
+
+		reportGenerator.generate(sessionId);
+
+		assertThat(reportColumn(reportId, "status")).isEqualTo("DONE");
+		String weakTurnRole = testData.jdbc().sql(
+						"SELECT weak_turn_role FROM child_learning_profiles WHERE child_id = :id")
+				.param("id", childId).query(String.class).optional().orElse(null);
+		assertThat(weakTurnRole).isNull();
+	}
+
+	@Test
 	@DisplayName("AI 서버가 실패하면 리포트를 FAILED로 둔다")
 	void generateFailed() {
 		Long reportId = testData.insertReport(sessionId, "GENERATING");

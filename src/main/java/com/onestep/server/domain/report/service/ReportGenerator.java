@@ -82,7 +82,8 @@ public class ReportGenerator {
 				.recentEpisodeSummaries(jsonConverter.write(profile.recentEpisodeSummaries()))
 				.emotionStats(jsonConverter.write(profile.emotionStats()))
 				.confusedEmotionPairs(jsonConverter.write(profile.confusedEmotionPairs()))
-				.weakTurnRole(TURN_ROLES.contains(profile.weakTurnRole()) ? profile.weakTurnRole() : null)
+				.weakTurnRole(profile.weakTurnRole() != null && TURN_ROLES.contains(profile.weakTurnRole())
+						? profile.weakTurnRole() : null)
 				.recentClosingChoices(jsonConverter.write(profile.recentClosingChoices()))
 				.lastHomeMission(lastHomeMission)
 				.build();
