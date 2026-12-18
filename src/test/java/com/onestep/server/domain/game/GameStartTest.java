@@ -72,7 +72,7 @@ class GameStartTest extends IntegrationTest {
 	}
 
 	@Test
-	@DisplayName("장소별로 연습할 주제와 NPC 감정을 보여주고, 최근에 하지 않은 내 주제가 먼저 나온다")
+	@DisplayName("장소별로 연습할 주제와 NPC 감정을 보여주고, 내 주제가 먼저 나온다")
 	void placeTopics() throws Exception {
 		Long topicId = testData.insertTopic(memberId, "친구 생일 축하하기");
 		testData.deleteTopic(testData.insertTopic(memberId, "지운 주제"));
@@ -85,7 +85,12 @@ class GameStartTest extends IntegrationTest {
 				.andExpect(jsonPath("$.result[1].topics[0].topicId").value(topicId))
 				.andExpect(jsonPath("$.result[1].topics[0].npcEmotion").value("HAPPY"))
 				.andExpect(jsonPath("$.result[1].topics[0].isDefault").value(false));
+	}
 
+	@Test
+	@DisplayName("연습한 주제는 목록에서 뒤로 간다")
+	void practicedTopicLast() throws Exception {
+		Long topicId = testData.insertTopic(memberId, "친구 생일 축하하기");
 		testData.insertSession(childId, topicId);
 
 		mockMvc.perform(get("/api/game/places").header(HttpHeaders.AUTHORIZATION, memberToken(memberId)))
