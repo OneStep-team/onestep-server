@@ -6,6 +6,7 @@ import com.onestep.server.domain.game.model.CandidateTopic;
 import com.onestep.server.domain.game.model.ChatAnswer;
 import com.onestep.server.domain.game.model.ChatTurn;
 import com.onestep.server.domain.game.model.GamePlace;
+import com.onestep.server.domain.game.model.GameTopic;
 import com.onestep.server.domain.game.model.LearningProfileRow;
 import com.onestep.server.domain.game.model.LearningSession;
 import com.onestep.server.domain.game.model.PlaceContext;
@@ -20,6 +21,8 @@ import org.apache.ibatis.annotations.Param;
 public interface GameMapper {
 
 	List<GamePlace> findPlaces();
+
+	List<GameTopic> findTopics(Long memberId);
 
 	PlaceContext findPlaceContext(Long placeId);
 
