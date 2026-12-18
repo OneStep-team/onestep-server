@@ -13,4 +13,6 @@ public class LearningProfileRow {
 	private String weakTurnRole;
 	private String recentClosingChoices;
 	private String lastHomeMission;
+	private String recentEpisodeSummaries;
+	private String emotionStats;
 }

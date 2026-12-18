@@ -59,7 +59,9 @@ public final class AiDialogue {
 			Object confusedEmotionPairs,
 			String weakTurnRole,
 			Object recentClosingChoices,
-			String lastHomeMission) {
+			String lastHomeMission,
+			Object recentSituations,
+			Object emotionStats) {
 	}
 
 	public record RagDocument(Long docId, String placeCode, String targetSkill, String title, String content,

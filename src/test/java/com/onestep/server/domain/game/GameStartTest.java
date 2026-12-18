@@ -3,6 +3,7 @@ package com.onestep.server.domain.game;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.then;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -16,6 +17,7 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -81,6 +83,31 @@ class GameStartTest extends IntegrationTest {
 				.andExpect(jsonPath("$.result.topicTitle").value("그네를 높이 탄 날"))
 				.andExpect(jsonPath("$.result.turn.npcLine").value("나 오늘 그네를 타서 신났는데 내 표정이 어때 보여?"))
 				.andExpect(jsonPath("$.result.isFallback").value(true));
+	}
+
+	@Test
+	@DisplayName("대화를 시작할 때 아이의 감정 통계와 최근 상황을 AI에 함께 보낸다")
+	void sendLearningProfile() throws Exception {
+		testData.jdbc().sql("""
+						INSERT INTO child_learning_profiles (child_id, completed_session_count, recent_episode_summaries, emotion_stats)
+						VALUES (:childId, 2, '["생일 케이크를 샀다"]', '{"HAPPY": {"success": 1, "total": 2}}')
+						""")
+				.param("childId", childId)
+				.update();
+		given(aiClient.createDraft(any())).willReturn(new AiDialogue.DraftResponse(
+				null, 3L, "미끄럼틀 새치기", "ANGRY", "함께 화내주기", firstTurn(), false, null, "요약"));
+
+		mockMvc.perform(post("/api/game/sessions").header(HttpHeaders.AUTHORIZATION, memberToken(memberId))
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"childId\": %d, \"placeId\": 1}".formatted(childId)))
+				.andExpect(status().isCreated());
+
+		ArgumentCaptor<AiDialogue.DraftRequest> captor = ArgumentCaptor.forClass(AiDialogue.DraftRequest.class);
+		then(aiClient).should().createDraft(captor.capture());
+		AiDialogue.ChildProfile profile = captor.getValue().childProfile();
+		assertThat(profile.completedSessionCount()).isEqualTo(2);
+		assertThat(profile.recentSituations().toString()).contains("생일 케이크를 샀다");
+		assertThat(profile.emotionStats().toString()).contains("HAPPY");
 	}
 
 	@Test
