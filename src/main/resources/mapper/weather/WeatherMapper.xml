@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.onestep.server.domain.weather.mapper.WeatherMapper">
+
+    <select id="findRegionByMemberId" resultType="com.onestep.server.domain.weather.model.Region">
+        SELECT region_name AS name,
+               region_lat  AS lat,
+               region_lon  AS lon
+        FROM members
+        WHERE member_id = #{memberId}
+          AND deleted_at IS NULL
+    </select>
+
+    <select id="findRegionByChildId" resultType="com.onestep.server.domain.weather.model.Region">
+        SELECT m.region_name AS name,
+               m.region_lat  AS lat,
+               m.region_lon  AS lon
+        FROM child_profiles c
+                 JOIN members m ON m.member_id = c.member_id
+        WHERE c.child_id = #{childId}
+    </select>
+</mapper>
