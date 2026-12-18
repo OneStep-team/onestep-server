@@ -80,7 +80,8 @@ class AiClientTest {
 			respond(exchange, 200, """
 					{"attemptNo":1,"isGuided":false,"targetEmotion":"SAD","detectedEmotion":"SAD",
 					"speechText":"많이 속상했겠다","isExpressionOk":true,"isSpeechOk":true,"isSuccess":true,
-					"failureReason":"NONE","isBlocked":false,"feedbackAudios":[],"evalTier":"RULE","totalWrongCount":0}
+					"failureReason":"NONE","isBlocked":false,"feedbackAudios":[],"playEndingAnimation":true,
+					"showModelAnswer":false,"evalTier":"RULE","totalWrongCount":0,"isFallback":false}
 					""");
 		});
 		AiVideoLetter.EvaluateRequest metadata = new AiVideoLetter.EvaluateRequest(35L, 1, false, "지유", "BAKERY", 2,
