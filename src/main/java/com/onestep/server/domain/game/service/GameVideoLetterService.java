@@ -125,7 +125,10 @@ public class GameVideoLetterService {
 	}
 
 	private static boolean isModelAnswerShown(VideoLetterAttempt last) {
-		return last.getAttemptNo() >= 2 || VideoLetterException.NO_RESPONSE.name().equals(last.getExceptionType());
+		if (VideoLetterException.NO_RESPONSE.name().equals(last.getExceptionType())) {
+			return true;
+		}
+		return last.getAttemptNo() == 2 && !VideoLetterException.NO_FACE.name().equals(last.getExceptionType());
 	}
 
 	private static String name(Enum<?> value) {

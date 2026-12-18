@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.then;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -18,6 +19,9 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.mockito.ArgumentCaptor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
@@ -112,6 +116,26 @@ class GameVideoLetterTest extends IntegrationTest {
 				.andExpect(jsonPath("$.result.failureReason").value("NO_RESPONSE"));
 	}
 
+	@ParameterizedTest(name = "직전 2번째 시도 예외 {0} → isGuided {1}")
+	@CsvSource(value = {"NONE, true", "NO_FACE, false", "NO_RESPONSE, true"})
+	@DisplayName("2번째 시도에서 얼굴이 안 잡혔으면 3번째 시도를 모범 답안 시도로 보지 않는다")
+	void guidedAfterSecondAttempt(String exceptionType, boolean guided) throws Exception {
+		updateStatus("CALL");
+		insertAttempt(1, null);
+		insertAttempt(2, "NONE".equals(exceptionType) ? null : exceptionType);
+		given(aiClient.evaluateVideoLetter(any())).willReturn(evaluation(false, "BOTH_MISMATCH"));
+
+		mockMvc.perform(multipart("/api/game/sessions/{id}/video-letters", sessionId)
+						.file(metadata("{\"detectedEmotion\":\"NEUTRAL\"}"))
+						.header(HttpHeaders.AUTHORIZATION, memberToken(memberId)))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.result.attemptNo").value(3));
+
+		ArgumentCaptor<AiVideoLetter.EvaluateRequest> captor = ArgumentCaptor.forClass(AiVideoLetter.EvaluateRequest.class);
+		then(aiClient).should().evaluateVideoLetter(captor.capture());
+		assertThat(captor.getValue().isGuided()).isEqualTo(guided);
+	}
+
 	@Test
 	@DisplayName("대화 중(CHAT)에는 영상편지를 보낼 수 없다")
 	void submitBeforeReady() throws Exception {
@@ -141,6 +165,17 @@ class GameVideoLetterTest extends IntegrationTest {
 				.param("status", status)
 				.update(keyHolder);
 		return keyHolder.getKey().longValue();
+	}
+
+	private void insertAttempt(int attemptNo, String exceptionType) {
+		testData.jdbc().sql("""
+						INSERT INTO video_letter_attempts (session_id, attempt_no, target_emotion, is_success, exception_type)
+						VALUES (:sessionId, :attemptNo, 'HAPPY', FALSE, :exceptionType)
+						""")
+				.param("sessionId", sessionId)
+				.param("attemptNo", attemptNo)
+				.param("exceptionType", exceptionType)
+				.update();
 	}
 
 	private void updateStatus(String status) {
