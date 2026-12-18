@@ -2,8 +2,10 @@ package com.onestep.server.domain.game.service;
 
 import com.onestep.server.domain.game.mapper.GameMapper;
 import com.onestep.server.domain.game.model.LearningProfileRow;
+import com.onestep.server.domain.weather.service.WeatherService;
 import com.onestep.server.global.json.JsonConverter;
 import com.onestep.server.infra.ai.dto.AiDialogue;
+import com.onestep.server.infra.weather.Weather;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.Period;
@@ -15,21 +17,24 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class AiContextFactory {
 
-	private static final String DEFAULT_WEATHER = "SUNNY";
-
 	private final GameMapper gameMapper;
 	private final JsonConverter jsonConverter;
+	private final WeatherService weatherService;
 	private final Clock clock;
 
 	public AiDialogue.ChildProfile childProfile(Long childId, String nickname, LocalDate birthDate, int commLevel,
 			String interests) {
 		LearningProfileRow profile = gameMapper.findLearningProfile(childId);
 		int age = Period.between(birthDate, LocalDate.now(clock)).getYears();
+		Weather weather = weatherService.getForChild(childId);
+		String weatherType = weather.type().name();
 		if (profile == null) {
-			return new AiDialogue.ChildProfile(childId, nickname, age, commLevel, interests, DEFAULT_WEATHER, null,
+			return new AiDialogue.ChildProfile(childId, nickname, age, commLevel, interests, weatherType,
+					weather.temperature(),
 					0, null, null, null, null, null, null, null);
 		}
-		return new AiDialogue.ChildProfile(childId, nickname, age, commLevel, interests, DEFAULT_WEATHER, null,
+		return new AiDialogue.ChildProfile(childId, nickname, age, commLevel, interests, weatherType,
+				weather.temperature(),
 				profile.getCompletedSessionCount(),
 				jsonConverter.readTree(profile.getRecentTopicIds()),
 				jsonConverter.readTree(profile.getConfusedEmotionPairs()),
