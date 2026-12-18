@@ -13,10 +13,13 @@ import java.util.function.Supplier;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.core.io.ByteArrayResource;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
-import org.springframework.http.client.MultipartBodyBuilder;
 import org.springframework.stereotype.Component;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
@@ -115,19 +118,25 @@ public class AiClient {
 
 	public AiVideoLetter.EvaluateResponse evaluateVideoLetterAudio(AiVideoLetter.EvaluateRequest metadata,
 			byte[] audio, String filename, String contentType) {
-		MultipartBodyBuilder builder = new MultipartBodyBuilder();
-		builder.part("metadata", metadata, MediaType.APPLICATION_JSON);
-		builder.part("audio", new ByteArrayResource(audio) {
+		HttpHeaders metadataHeaders = new HttpHeaders();
+		metadataHeaders.setContentType(MediaType.APPLICATION_JSON);
+		HttpHeaders audioHeaders = new HttpHeaders();
+		audioHeaders.setContentType(MediaType.parseMediaType(contentType));
+		ByteArrayResource audioResource = new ByteArrayResource(audio) {
 			@Override
 			public String getFilename() {
 				return filename;
 			}
-		}).contentType(MediaType.parseMediaType(contentType));
+		};
+
+		MultiValueMap<String, Object> parts = new LinkedMultiValueMap<>();
+		parts.add("metadata", new HttpEntity<>(metadata, metadataHeaders));
+		parts.add("audio", new HttpEntity<>(audioResource, audioHeaders));
 
 		return call("video-letter/evaluate-audio", () -> restClient.post()
 				.uri("/video-letter/evaluate-audio")
 				.contentType(MediaType.MULTIPART_FORM_DATA)
-				.body(builder.build())
+				.body(parts)
 				.retrieve()
 				.body(AiVideoLetter.EvaluateResponse.class));
 	}

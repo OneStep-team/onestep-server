@@ -3,6 +3,7 @@ package com.onestep.server.infra.ai;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.onestep.server.infra.ai.dto.AiVideoLetter;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
@@ -10,6 +11,8 @@ import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -64,6 +67,37 @@ class AiClientTest {
 		});
 
 		assertThatThrownBy(() -> aiClient.health()).isInstanceOf(AiCallException.class);
+	}
+
+	@Test
+	@DisplayName("녹음 파일은 metadata(JSON)와 audio 파트로 나눠 AI 서버에 보낸다")
+	void evaluateVideoLetterAudio() {
+		AtomicReference<String> requestType = new AtomicReference<>();
+		AtomicReference<String> requestBody = new AtomicReference<>();
+		server.createContext("/api/ai/video-letter/evaluate-audio", exchange -> {
+			requestType.set(exchange.getRequestHeaders().getFirst("Content-Type"));
+			requestBody.set(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
+			respond(exchange, 200, """
+					{"attemptNo":1,"isGuided":false,"targetEmotion":"SAD","detectedEmotion":"SAD",
+					"speechText":"많이 속상했겠다","isExpressionOk":true,"isSpeechOk":true,"isSuccess":true,
+					"failureReason":"NONE","isBlocked":false,"feedbackAudios":[],"evalTier":"RULE","totalWrongCount":0}
+					""");
+		});
+		AiVideoLetter.EvaluateRequest metadata = new AiVideoLetter.EvaluateRequest(35L, 1, false, "지유", "BAKERY", 2,
+				"SAD", "다 팔린 초코빵", "초코빵이 다 팔려 속상하다", "위로하기", "SAD", 0.8, 0.9, 64.0, 74.0, true, null,
+				null, null, "speech.webm", "audio/webm", true, 2700, 3100, null, null, null, Map.of("SAD", 0.8));
+
+		AiVideoLetter.EvaluateResponse response = aiClient.evaluateVideoLetterAudio(metadata,
+				"webm-bytes".getBytes(StandardCharsets.UTF_8), "speech.webm", "audio/webm;codecs=opus");
+
+		assertThat(response.isSuccess()).isTrue();
+		assertThat(response.speechText()).isEqualTo("많이 속상했겠다");
+		assertThat(requestType.get()).startsWith("multipart/form-data").contains("boundary=");
+		assertThat(requestBody.get())
+				.contains("name=\"metadata\"", "Content-Type: application/json", "\"sessionId\":35",
+						"\"isGuided\":false", "\"topicTitle\":\"다 팔린 초코빵\"")
+				.contains("name=\"audio\"", "filename=\"speech.webm\"", "Content-Type: audio/webm;codecs=opus",
+						"webm-bytes");
 	}
 
 	private static void respond(HttpExchange exchange, int status, String body) throws IOException {
