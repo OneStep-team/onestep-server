@@ -45,6 +45,13 @@ public class AiContextFactory {
 				jsonConverter.readTree(profile.getEmotionStats()));
 	}
 
+	public List<AiDialogue.RecentTopic> recentTopics(Long childId) {
+		return gameMapper.findRecentTopics(childId).stream()
+				.map(topic -> new AiDialogue.RecentTopic(topic.getTitle(), topic.getNpcEmotion(),
+						topic.getTargetSkill()))
+				.toList();
+	}
+
 	public List<AiDialogue.RagDocument> ragDocuments(Long placeId) {
 		return gameMapper.findRagDocuments(placeId).stream()
 				.map(doc -> new AiDialogue.RagDocument(doc.getDocId(), doc.getPlaceCode(), doc.getTargetSkill(),

@@ -86,15 +86,30 @@
         WHERE child_id = #{childId}
     </select>
 
+    <select id="findRecentTopics" resultType="com.onestep.server.domain.game.model.RecentTopic">
+        SELECT topic_title AS title,
+               npc_emotion,
+               target_skill
+        FROM learning_sessions
+        WHERE child_id = #{childId}
+          AND topic_title IS NOT NULL
+        ORDER BY session_id DESC
+        LIMIT 10
+    </select>
+
     <insert id="insertSession" useGeneratedKeys="true" keyProperty="sessionId">
-        INSERT INTO learning_sessions (child_id, topic_id)
-        VALUES (#{childId}, #{topicId})
+        INSERT INTO learning_sessions (child_id, place_id)
+        VALUES (#{childId}, #{placeId})
     </insert>
 
     <update id="updateSessionStart">
         UPDATE learning_sessions
-        SET topic_id    = #{topicId},
-            is_fallback = #{isFallback}
+        SET topic_id        = #{topic.topicId},
+            topic_title     = #{topic.title},
+            topic_situation = #{topic.situation},
+            npc_emotion     = #{topic.npcEmotion},
+            target_skill    = #{topic.targetSkill},
+            is_fallback     = #{isFallback}
         WHERE session_id = #{sessionId}
     </update>
 
@@ -112,18 +127,17 @@
                p.code         AS place_code,
                p.default_content,
                n.name         AS npc_name,
-               t.title        AS topic_title,
-               t.situation    AS topic_situation,
-               t.npc_emotion,
-               t.target_skill,
+               s.topic_title,
+               s.topic_situation,
+               s.npc_emotion,
+               s.target_skill,
                c.nickname     AS child_nickname,
                c.comm_level,
                c.birth_date,
                c.interests
         FROM learning_sessions s
                  JOIN child_profiles c ON c.child_id = s.child_id
-                 JOIN practice_topics t ON t.topic_id = s.topic_id
-                 JOIN places p ON p.place_id = t.place_id
+                 JOIN places p ON p.place_id = s.place_id
                  LEFT JOIN npcs n ON n.npc_id = p.npc_id
         WHERE s.session_id = #{sessionId}
     </select>

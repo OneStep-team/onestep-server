@@ -160,7 +160,7 @@ class GameAnswerTest extends IntegrationTest {
 
 	private Long startSession() throws Exception {
 		given(aiClient.createDraft(any())).willReturn(new AiDialogue.DraftResponse(
-				null, 3L, "미끄럼틀 새치기", "ANGRY", "함께 화내주기", GameStartTest.firstTurn(), false, null, "요약"));
+				null, 3L, "미끄럼틀 새치기", null, "ANGRY", "함께 화내주기", GameStartTest.firstTurn(), false, null, "요약"));
 		startRequest();
 		return latestSessionId();
 	}

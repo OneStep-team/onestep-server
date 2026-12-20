@@ -25,8 +25,6 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
-import org.springframework.jdbc.support.GeneratedKeyHolder;
-import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.ResultActions;
@@ -48,7 +46,7 @@ class GameVideoLetterTest extends IntegrationTest {
 	void setUp() {
 		memberId = testData.insertMember("letter@onestep.com");
 		Long childId = testData.insertChild(memberId);
-		sessionId = insertSession(childId, "CHAT");
+		sessionId = testData.insertSession(childId, 6L, "CHAT");
 		testData.jdbc().sql("""
 						INSERT INTO chat_turns (session_id, turn_no, turn_role, npc_line, choices)
 						VALUES (:sessionId, 4, 'CLOSING', '이제 얼굴을 보면서 연습해 볼까?', :choices)
@@ -192,15 +190,6 @@ class GameVideoLetterTest extends IntegrationTest {
 	private static MockMultipartFile metadata(String json) {
 		return new MockMultipartFile("metadata", "", MediaType.APPLICATION_JSON_VALUE,
 				json.getBytes(StandardCharsets.UTF_8));
-	}
-
-	private Long insertSession(Long childId, String status) {
-		KeyHolder keyHolder = new GeneratedKeyHolder();
-		testData.jdbc().sql("INSERT INTO learning_sessions (child_id, topic_id, status) VALUES (:childId, 6, :status)")
-				.param("childId", childId)
-				.param("status", status)
-				.update(keyHolder);
-		return keyHolder.getKey().longValue();
 	}
 
 	private void insertAttempt(int attemptNo, String exceptionType) {

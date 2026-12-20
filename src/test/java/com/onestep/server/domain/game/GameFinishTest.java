@@ -11,8 +11,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
-import org.springframework.jdbc.support.GeneratedKeyHolder;
-import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 class GameFinishTest extends IntegrationTest {
@@ -32,7 +30,7 @@ class GameFinishTest extends IntegrationTest {
 	@Test
 	@DisplayName("영상편지를 마치면 세션이 끝나고 리포트가 생성 중 상태로 만들어진다")
 	void finish() throws Exception {
-		Long sessionId = insertSession("CALL");
+		Long sessionId = testData.insertSession(childId, 6L, "CALL");
 
 		mockMvc.perform(post("/api/game/sessions/{id}/finish", sessionId)
 						.header(HttpHeaders.AUTHORIZATION, memberToken(memberId)))
@@ -48,19 +46,10 @@ class GameFinishTest extends IntegrationTest {
 	@Test
 	@DisplayName("이미 끝난 세션은 다시 끝낼 수 없다")
 	void alreadyDone() throws Exception {
-		Long sessionId = insertSession("DONE");
+		Long sessionId = testData.insertSession(childId, 6L, "DONE");
 
 		mockMvc.perform(post("/api/game/sessions/{id}/finish", sessionId)
 						.header(HttpHeaders.AUTHORIZATION, memberToken(memberId)))
 				.andExpect(status().isConflict());
-	}
-
-	private Long insertSession(String status) {
-		KeyHolder keyHolder = new GeneratedKeyHolder();
-		testData.jdbc().sql("INSERT INTO learning_sessions (child_id, topic_id, status) VALUES (:childId, 6, :status)")
-				.param("childId", childId)
-				.param("status", status)
-				.update(keyHolder);
-		return keyHolder.getKey().longValue();
 	}
 }

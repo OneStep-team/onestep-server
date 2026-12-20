@@ -91,7 +91,7 @@ class GameWeatherTest extends IntegrationTest {
 		setRegion("36.130000", "128.430000");
 		given(weatherClient.fetch(any(), any())).willReturn(new Weather(WeatherType.RAINY, 7.0));
 		given(aiClient.createDraft(any())).willReturn(new AiDialogue.DraftResponse(
-				null, 3L, "미끄럼틀 새치기", "ANGRY", "함께 화내주기", GameStartTest.firstTurn(), false, null, "요약"));
+				null, 3L, "미끄럼틀 새치기", null, "ANGRY", "함께 화내주기", GameStartTest.firstTurn(), false, null, "요약"));
 
 		mockMvc.perform(post("/api/game/sessions").header(HttpHeaders.AUTHORIZATION, memberToken(memberId))
 						.contentType(MediaType.APPLICATION_JSON)

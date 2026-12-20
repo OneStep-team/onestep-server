@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
+import static org.mockito.Mockito.times;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -49,7 +50,7 @@ class GameStartTest extends IntegrationTest {
 	@DisplayName("대화를 시작하면 AI가 고른 주제와 1턴을 받고, 정답 여부는 내려주지 않는다")
 	void start() throws Exception {
 		given(aiClient.createDraft(any())).willReturn(new AiDialogue.DraftResponse(
-				null, 3L, "미끄럼틀 새치기", "ANGRY", "함께 화내주기", firstTurn(), false, null, "요약"));
+				null, 3L, "미끄럼틀 새치기", null, "ANGRY", "함께 화내주기", firstTurn(), false, null, "요약"));
 
 		mockMvc.perform(post("/api/game/sessions").header(HttpHeaders.AUTHORIZATION, memberToken(memberId))
 						.contentType(MediaType.APPLICATION_JSON)
@@ -70,6 +71,50 @@ class GameStartTest extends IntegrationTest {
 						""")
 				.param("childId", childId).query(Integer.class).single();
 		assertThat(turns).isEqualTo(1);
+	}
+
+	@Test
+	@DisplayName("AI가 만든 주제는 연습 주제로 저장하지 않고 세션에만 남기고, 다음 시작 때 최근 주제로 보낸다")
+	void startWithGeneratedTopic() throws Exception {
+		given(aiClient.createDraft(any())).willReturn(generatedDraft("모래성이 무너진 날", "SAD"));
+
+		for (int i = 0; i < 2; i++) {
+			mockMvc.perform(post("/api/game/sessions").header(HttpHeaders.AUTHORIZATION, memberToken(memberId))
+							.contentType(MediaType.APPLICATION_JSON)
+							.content("{\"childId\": %d, \"placeId\": 1}".formatted(childId)))
+					.andExpect(status().isCreated())
+					.andExpect(jsonPath("$.result.topicTitle").value("모래성이 무너진 날"))
+					.andExpect(jsonPath("$.result.topicEmotion").value("SAD"))
+					.andExpect(jsonPath("$.result.isFallback").value(false));
+		}
+
+		Integer sessions = testData.jdbc().sql("""
+						SELECT COUNT(*) FROM learning_sessions
+						WHERE child_id = :childId AND place_id = 1 AND topic_id IS NULL
+						  AND topic_situation = '쌓던 모래성이 무너져 속상한 상황' AND target_skill = '위로하기'
+						""")
+				.param("childId", childId).query(Integer.class).single();
+		assertThat(sessions).isEqualTo(2);
+
+		ArgumentCaptor<AiDialogue.DraftRequest> captor = ArgumentCaptor.forClass(AiDialogue.DraftRequest.class);
+		then(aiClient).should(times(2)).createDraft(captor.capture());
+		assertThat(captor.getAllValues().getFirst().generateTopic()).isTrue();
+		assertThat(captor.getAllValues().getFirst().recentTopics()).isEmpty();
+		assertThat(captor.getAllValues().getLast().recentTopics())
+				.containsExactly(new AiDialogue.RecentTopic("모래성이 무너진 날", "SAD", "위로하기"));
+	}
+
+	@Test
+	@DisplayName("AI가 만든 주제의 감정이 잘못됐으면 장소 기본 콘텐츠로 시작한다")
+	void startWithInvalidGeneratedTopic() throws Exception {
+		given(aiClient.createDraft(any())).willReturn(generatedDraft("모래성이 무너진 날", "LONELY"));
+
+		mockMvc.perform(post("/api/game/sessions").header(HttpHeaders.AUTHORIZATION, memberToken(memberId))
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"childId\": %d, \"placeId\": 1}".formatted(childId)))
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.result.topicTitle").value("그네를 높이 탄 날"))
+				.andExpect(jsonPath("$.result.isFallback").value(true));
 	}
 
 	@Test
@@ -104,7 +149,7 @@ class GameStartTest extends IntegrationTest {
 	void startWithTopic() throws Exception {
 		Long topicId = testData.insertTopic(memberId, "친구 생일 축하하기");
 		given(aiClient.createDraft(any())).willReturn(new AiDialogue.DraftResponse(
-				null, topicId, "친구 생일 축하하기", "HAPPY", "감정 공감", firstTurn(), false, null, "요약"));
+				null, topicId, "친구 생일 축하하기", null, "HAPPY", "감정 공감", firstTurn(), false, null, "요약"));
 
 		mockMvc.perform(post("/api/game/sessions").header(HttpHeaders.AUTHORIZATION, memberToken(memberId))
 						.contentType(MediaType.APPLICATION_JSON)
@@ -116,6 +161,7 @@ class GameStartTest extends IntegrationTest {
 		ArgumentCaptor<AiDialogue.DraftRequest> captor = ArgumentCaptor.forClass(AiDialogue.DraftRequest.class);
 		then(aiClient).should().createDraft(captor.capture());
 		assertThat(captor.getValue().topic().topicId()).isEqualTo(topicId);
+		assertThat(captor.getValue().generateTopic()).isFalse();
 	}
 
 	@Test
@@ -136,7 +182,7 @@ class GameStartTest extends IntegrationTest {
 	@DisplayName("AI가 기본 콘텐츠로 대신하면 주제도 기본 콘텐츠에 맞춘다")
 	void aiFallback() throws Exception {
 		given(aiClient.createDraft(any())).willReturn(new AiDialogue.DraftResponse(
-				null, 3L, "미끄럼틀 새치기", "ANGRY", "함께 화내주기", firstTurn(), true, null, "요약"));
+				null, 3L, "미끄럼틀 새치기", null, "ANGRY", "함께 화내주기", firstTurn(), true, null, "요약"));
 
 		mockMvc.perform(post("/api/game/sessions").header(HttpHeaders.AUTHORIZATION, memberToken(memberId))
 						.contentType(MediaType.APPLICATION_JSON)
@@ -170,7 +216,7 @@ class GameStartTest extends IntegrationTest {
 				.param("childId", childId)
 				.update();
 		given(aiClient.createDraft(any())).willReturn(new AiDialogue.DraftResponse(
-				null, 3L, "미끄럼틀 새치기", "ANGRY", "함께 화내주기", firstTurn(), false, null, "요약"));
+				null, 3L, "미끄럼틀 새치기", null, "ANGRY", "함께 화내주기", firstTurn(), false, null, "요약"));
 
 		mockMvc.perform(post("/api/game/sessions").header(HttpHeaders.AUTHORIZATION, memberToken(memberId))
 						.contentType(MediaType.APPLICATION_JSON)
@@ -194,6 +240,11 @@ class GameStartTest extends IntegrationTest {
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("{\"childId\": %d, \"placeId\": 1}".formatted(otherChildId)))
 				.andExpect(status().isForbidden());
+	}
+
+	private static AiDialogue.DraftResponse generatedDraft(String title, String emotion) {
+		return new AiDialogue.DraftResponse(null, null, title, "쌓던 모래성이 무너져 속상한 상황", emotion, "위로하기",
+				firstTurn(), false, null, "요약");
 	}
 
 	static AiDialogue.Turn firstTurn() {
