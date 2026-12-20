@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
+import static org.mockito.Mockito.times;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -41,12 +42,13 @@ class GameVideoLetterTest extends IntegrationTest {
 	private AiClient aiClient;
 
 	private Long memberId;
+	private Long childId;
 	private Long sessionId;
 
 	@BeforeEach
 	void setUp() {
 		memberId = testData.insertMember("letter@onestep.com");
-		Long childId = testData.insertChild(memberId);
+		childId = testData.insertChild(memberId);
 		sessionId = testData.insertSession(childId, 6L, "CHAT");
 		testData.jdbc().sql("""
 						INSERT INTO chat_turns (session_id, turn_no, turn_role, npc_line, choices)
@@ -162,6 +164,24 @@ class GameVideoLetterTest extends IntegrationTest {
 	}
 
 	@Test
+	@DisplayName("표정 코칭 음성은 친구별로 받아 다시 쓴다")
+	void coachingPackByNpc() throws Exception {
+		Long playgroundSessionId = testData.insertSession(childId, 1L, "READY");
+		given(aiClient.getCoachingPack("지유")).willReturn(List.of(
+				new AiVideoLetter.FeedbackAudio("EXPRESSION_COACHING", "활짝 웃어 볼까?", "SklZVQ==", "audio/mpeg")));
+		given(aiClient.getCoachingPack("민수")).willReturn(List.of(
+				new AiVideoLetter.FeedbackAudio("EXPRESSION_COACHING", "활짝 웃어 볼까?", "TUlOU1U=", "audio/mpeg")));
+
+		for (int i = 0; i < 2; i++) {
+			coachingPack(sessionId).andExpect(jsonPath("$.result[0].audioBase64").value("SklZVQ=="));
+			coachingPack(playgroundSessionId).andExpect(jsonPath("$.result[0].audioBase64").value("TUlOU1U="));
+		}
+
+		then(aiClient).should(times(1)).getCoachingPack("지유");
+		then(aiClient).should(times(1)).getCoachingPack("민수");
+	}
+
+	@Test
 	@DisplayName("녹음과 수치를 보내면 AI 판정을 받고 시도 기록이 남는다")
 	void submitWithAudio() throws Exception {
 		updateStatus("READY");
@@ -231,6 +251,12 @@ class GameVideoLetterTest extends IntegrationTest {
 		return mockMvc.perform(multipart("/api/game/sessions/{id}/video-letters", sessionId)
 				.file(metadata(json))
 				.header(HttpHeaders.AUTHORIZATION, memberToken(memberId)));
+	}
+
+	private ResultActions coachingPack(Long sessionId) throws Exception {
+		return mockMvc.perform(get("/api/game/sessions/{id}/coaching-pack", sessionId)
+						.header(HttpHeaders.AUTHORIZATION, memberToken(memberId)))
+				.andExpect(status().isOk());
 	}
 
 	private ResultActions closing(String choice) throws Exception {
