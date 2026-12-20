@@ -28,5 +28,7 @@ public interface ReportMapper {
 
 	void updateFailed(Long sessionId);
 
+	int failInterrupted();
+
 	void upsertLearningProfile(LearningProfileUpsert profile);
 }

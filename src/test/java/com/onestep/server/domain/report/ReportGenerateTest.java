@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.onestep.server.domain.report.service.ReportGenerator;
+import com.onestep.server.domain.report.service.ReportRecovery;
 import com.onestep.server.infra.ai.AiCallException;
 import com.onestep.server.infra.ai.AiClient;
 import com.onestep.server.infra.ai.dto.AiReport;
@@ -30,6 +31,9 @@ class ReportGenerateTest extends IntegrationTest {
 
 	@Autowired
 	private ReportGenerator reportGenerator;
+
+	@Autowired
+	private ReportRecovery reportRecovery;
 
 	private Long memberId;
 	private Long childId;
@@ -122,6 +126,18 @@ class ReportGenerateTest extends IntegrationTest {
 		reportGenerator.generate(sessionId);
 
 		assertThat(reportColumn(reportId, "status")).isEqualTo("FAILED");
+	}
+
+	@Test
+	@DisplayName("서버가 켜질 때 생성 중으로 남은 리포트는 FAILED로 바꾸고 나머지는 그대로 둔다")
+	void recoverInterrupted() {
+		Long interruptedId = testData.insertReport(sessionId, "GENERATING");
+		Long doneId = testData.insertReport(testData.insertSession(childId, 1L), "DONE");
+
+		reportRecovery.run(null);
+
+		assertThat(reportColumn(interruptedId, "status")).isEqualTo("FAILED");
+		assertThat(reportColumn(doneId, "status")).isEqualTo("DONE");
 	}
 
 	@Test
