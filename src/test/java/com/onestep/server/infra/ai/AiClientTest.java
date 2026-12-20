@@ -28,7 +28,8 @@ class AiClientTest {
 		server = HttpServer.create(new InetSocketAddress(0), 0);
 		server.start();
 		String baseUrl = "http://localhost:" + server.getAddress().getPort() + "/api/ai";
-		aiClient = new AiClient(new AiProperties(baseUrl, Duration.ofSeconds(1), Duration.ofSeconds(1)));
+		aiClient = new AiClient(new AiProperties(baseUrl, Duration.ofSeconds(1), Duration.ofSeconds(1),
+				Duration.ofSeconds(1)));
 	}
 
 	@AfterEach
