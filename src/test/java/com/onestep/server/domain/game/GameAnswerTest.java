@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -52,7 +53,7 @@ class GameAnswerTest extends IntegrationTest {
 				.andExpect(jsonPath("$.result.nextTurn.turnNo").value(2))
 				.andExpect(jsonPath("$.result.nextTurn.choices[0].isCorrect").doesNotExist());
 
-		assertThat(countAnswers(sessionId, "is_correct = TRUE")).isEqualTo(1);
+		assertThat(countAnswers(sessionId, "is_correct = TRUE AND a.response_latency_ms = 3800")).isEqualTo(1);
 	}
 
 	@Test
@@ -66,9 +67,53 @@ class GameAnswerTest extends IntegrationTest {
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.result.result").value("RETRY"))
 				.andExpect(jsonPath("$.result.highlightCorrectChoice").value(false))
+				.andExpect(jsonPath("$.result.correctChoiceIndex").doesNotExist())
 				.andExpect(jsonPath("$.result.nextTurn").doesNotExist());
 
 		assertThat(countAnswers(sessionId, "is_correct = FALSE")).isEqualTo(1);
+	}
+
+	@Test
+	@DisplayName("정답을 강조할 때는 정답 선택지 번호를 함께 준다")
+	void highlight() throws Exception {
+		Long sessionId = startSession();
+		given(aiClient.refine(anyLong(), any())).willReturn(new AiDialogue.RefineResponse(
+				1, false, null, null, "눈썹을 다시 볼래?", true, true));
+
+		answer(sessionId, "{\"turnNo\": 1, \"choiceIndex\": 2}")
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.result.highlightCorrectChoice").value(true))
+				.andExpect(jsonPath("$.result.correctChoiceIndex").value(1));
+	}
+
+	@Test
+	@DisplayName("세션을 조회하면 지금 턴을 정답 없이 받는다")
+	void getSession() throws Exception {
+		Long sessionId = startSession();
+		given(aiClient.nextTurn(anyLong(), any())).willReturn(new AiDialogue.NextTurnResponse(
+				1, "맞아!", secondTurn(), false, false, 4500));
+		answer(sessionId, "{\"turnNo\": 1, \"choiceIndex\": 1}").andExpect(status().isOk());
+
+		mockMvc.perform(get("/api/game/sessions/{id}", sessionId)
+						.header(HttpHeaders.AUTHORIZATION, memberToken(memberId)))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.result.status").value("CHAT"))
+				.andExpect(jsonPath("$.result.commLevel").value(2))
+				.andExpect(jsonPath("$.result.turn.turnNo").value(2))
+				.andExpect(jsonPath("$.result.turn.choices[0].isCorrect").doesNotExist())
+				.andExpect(jsonPath("$.result.videoLetterAttemptCount").value(0))
+				.andExpect(jsonPath("$.result.videoLetterFinished").value(false));
+	}
+
+	@Test
+	@DisplayName("다른 회원의 세션은 조회할 수 없다")
+	void getOtherSession() throws Exception {
+		Long sessionId = startSession();
+		Long otherId = testData.insertMember("other-session@onestep.com");
+
+		mockMvc.perform(get("/api/game/sessions/{id}", sessionId)
+						.header(HttpHeaders.AUTHORIZATION, memberToken(otherId)))
+				.andExpect(status().isForbidden());
 	}
 
 	@Test
