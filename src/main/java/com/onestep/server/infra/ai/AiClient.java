@@ -95,16 +95,16 @@ public class AiClient {
 	}
 
 	public AiVideoLetter.PrepareResponse prepareVideoLetter(Long sessionId, AiVideoLetter.PrepareRequest request) {
-		return call("video-letter/prepare", () -> restClient.post()
+		return call("video-letter/prepare", () -> videoLetterRestClient.post()
 				.uri("/video-letter/sessions/{sessionId}/prepare", sessionId)
 				.body(request)
 				.retrieve()
 				.body(AiVideoLetter.PrepareResponse.class));
 	}
 
-	public List<AiVideoLetter.FeedbackAudio> getCoachingPack() {
-		return call("video-letter/coaching-pack", () -> restClient.get()
-				.uri("/video-letter/coaching-pack")
+	public List<AiVideoLetter.FeedbackAudio> getCoachingPack(String npcName) {
+		return call("video-letter/coaching-pack", () -> videoLetterRestClient.get()
+				.uri("/video-letter/coaching-pack?npcName={npcName}", npcName)
 				.retrieve()
 				.body(new ParameterizedTypeReference<List<AiVideoLetter.FeedbackAudio>>() {
 				}));

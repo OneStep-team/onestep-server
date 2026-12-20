@@ -15,7 +15,9 @@ import com.onestep.server.infra.ai.AiClient;
 import com.onestep.server.infra.ai.dto.AiVideoLetter;
 import java.io.IOException;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -33,20 +35,21 @@ public class GameVideoLetterService {
 	private final AiClient aiClient;
 	private final TransactionTemplate transactionTemplate;
 
-	private volatile List<FeedbackAudioResponse> coachingPack;
+	private final Map<String, List<FeedbackAudioResponse>> coachingPacks = new ConcurrentHashMap<>();
 
-	public List<FeedbackAudioResponse> getCoachingPack() {
-		List<FeedbackAudioResponse> cached = coachingPack;
+	public List<FeedbackAudioResponse> getCoachingPack(Long memberId, Long sessionId) {
+		SessionRow session = sessionReader.getOwnedSession(memberId, sessionId);
+		List<FeedbackAudioResponse> cached = coachingPacks.get(session.getPlaceCode());
 		if (cached != null) {
 			return cached;
 		}
-		List<AiVideoLetter.FeedbackAudio> clips = aiClient.getCoachingPack();
+		List<AiVideoLetter.FeedbackAudio> clips = aiClient.getCoachingPack(session.getNpcName());
 		if (clips == null || clips.isEmpty()) {
 			throw new AiCallException();
 		}
 		cached = clips.stream().map(FeedbackAudioResponse::from).toList();
 		if (cached.stream().allMatch(clip -> clip.audioBase64() != null && !clip.audioBase64().isBlank())) {
-			coachingPack = cached;
+			coachingPacks.put(session.getPlaceCode(), cached);
 		}
 		return cached;
 	}

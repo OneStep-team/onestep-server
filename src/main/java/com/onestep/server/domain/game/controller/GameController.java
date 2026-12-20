@@ -73,9 +73,10 @@ public class GameController {
 		return ApiResponse.ok(gameClosingService.close(authMember.memberId(), sessionId, request));
 	}
 
-	@GetMapping("/coaching-pack")
-	public ApiResponse<List<FeedbackAudioResponse>> getCoachingPack() {
-		return ApiResponse.ok(gameVideoLetterService.getCoachingPack());
+	@GetMapping("/sessions/{sessionId}/coaching-pack")
+	public ApiResponse<List<FeedbackAudioResponse>> getCoachingPack(@AuthenticationPrincipal AuthMember authMember,
+			@PathVariable Long sessionId) {
+		return ApiResponse.ok(gameVideoLetterService.getCoachingPack(authMember.memberId(), sessionId));
 	}
 
 	@PostMapping(value = "/sessions/{sessionId}/video-letters", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

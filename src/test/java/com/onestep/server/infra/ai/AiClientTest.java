@@ -22,12 +22,13 @@ class AiClientTest {
 
 	private HttpServer server;
 	private AiClient aiClient;
+	private String baseUrl;
 
 	@BeforeEach
 	void setUp() throws IOException {
 		server = HttpServer.create(new InetSocketAddress(0), 0);
 		server.start();
-		String baseUrl = "http://localhost:" + server.getAddress().getPort() + "/api/ai";
+		baseUrl = "http://localhost:" + server.getAddress().getPort() + "/api/ai";
 		aiClient = new AiClient(new AiProperties(baseUrl, Duration.ofSeconds(1), Duration.ofSeconds(1),
 				Duration.ofSeconds(1)));
 	}
@@ -68,6 +69,26 @@ class AiClientTest {
 		});
 
 		assertThatThrownBy(() -> aiClient.health()).isInstanceOf(AiCallException.class);
+	}
+
+	@Test
+	@DisplayName("코칭 음성은 친구 이름을 보내고 영상편지 제한 시간으로 기다린다")
+	void getCoachingPack() {
+		AiClient client = new AiClient(new AiProperties(baseUrl, Duration.ofMillis(100), Duration.ofSeconds(3),
+				Duration.ofSeconds(1)));
+		AtomicReference<String> query = new AtomicReference<>();
+		server.createContext("/api/ai/video-letter/coaching-pack", exchange -> {
+			query.set(exchange.getRequestURI().getQuery());
+			try {
+				Thread.sleep(500);
+			} catch (InterruptedException e) {
+				Thread.currentThread().interrupt();
+			}
+			respond(exchange, 200, "[{\"kind\":\"EXPRESSION_COACHING\",\"text\":\"웃어 볼까?\",\"audioBase64\":\"SUQz\"}]");
+		});
+
+		assertThat(client.getCoachingPack("지유")).hasSize(1);
+		assertThat(query.get()).isEqualTo("npcName=지유");
 	}
 
 	@Test

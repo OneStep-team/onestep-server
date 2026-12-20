@@ -69,6 +69,12 @@
         WHERE session_id = #{sessionId}
     </update>
 
+    <update id="failInterrupted">
+        UPDATE guardian_reports
+        SET status = 'FAILED'
+        WHERE status = 'GENERATING'
+    </update>
+
     <insert id="upsertLearningProfile">
         INSERT INTO child_learning_profiles (child_id, completed_session_count, recent_topic_ids,
                                              recent_episode_summaries, emotion_stats, confused_emotion_pairs,
