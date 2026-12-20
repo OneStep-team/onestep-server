@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -79,6 +80,41 @@ class GameVideoLetterTest extends IntegrationTest {
 				.andExpect(jsonPath("$.result.greetingText").value("하늘아, 같이 연습해 보자!"));
 
 		assertThat(sessionStatus()).isEqualTo("READY");
+	}
+
+	@Test
+	@DisplayName("영상편지 선택을 다시 보내면 답을 또 저장하지 않고 인사를 다시 준다")
+	void videoLetterAgain() throws Exception {
+		given(aiClient.prepareVideoLetter(anyLong(), any())).willReturn(new AiVideoLetter.PrepareResponse(
+				sessionId, "하늘아, 같이 연습해 보자!", "SUQz", "힌트", "잘했어!", "audio/mpeg", null, true));
+
+		closing("VIDEO_LETTER").andExpect(status().isOk());
+		closing("VIDEO_LETTER")
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.result.greetingText").value("하늘아, 같이 연습해 보자!"));
+
+		Integer answers = testData.jdbc().sql("""
+						SELECT COUNT(*) FROM chat_answers a JOIN chat_turns t ON t.turn_id = a.turn_id
+						WHERE t.session_id = :id
+						""")
+				.param("id", sessionId).query(Integer.class).single();
+		assertThat(answers).isEqualTo(1);
+	}
+
+	@Test
+	@DisplayName("영상편지를 3번 보낸 세션은 조회하면 끝난 것으로 나온다")
+	void finishedAfterThreeAttempts() throws Exception {
+		updateStatus("CALL");
+		insertAttempt(1, null);
+		insertAttempt(2, null);
+		insertAttempt(3, null);
+
+		mockMvc.perform(get("/api/game/sessions/{id}", sessionId)
+						.header(HttpHeaders.AUTHORIZATION, memberToken(memberId)))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.result.status").value("CALL"))
+				.andExpect(jsonPath("$.result.videoLetterAttemptCount").value(3))
+				.andExpect(jsonPath("$.result.videoLetterFinished").value(true));
 	}
 
 	@Test

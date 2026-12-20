@@ -1,16 +1,19 @@
 package com.onestep.server.domain.game.service;
 
 import com.onestep.server.domain.game.dto.GamePlaceResponse;
+import com.onestep.server.domain.game.dto.GameSessionResponse;
 import com.onestep.server.domain.game.dto.GameStartRequest;
 import com.onestep.server.domain.game.dto.GameStartResponse;
 import com.onestep.server.domain.game.dto.GameTurnResponse;
 import com.onestep.server.domain.game.dto.TimingsResponse;
 import com.onestep.server.domain.game.mapper.GameMapper;
 import com.onestep.server.domain.game.model.CandidateTopic;
+import com.onestep.server.domain.game.model.ChatTurn;
 import com.onestep.server.domain.game.model.DefaultContent;
 import com.onestep.server.domain.game.model.GameTopic;
 import com.onestep.server.domain.game.model.LearningSession;
 import com.onestep.server.domain.game.model.PlaceContext;
+import com.onestep.server.domain.game.model.SessionRow;
 import com.onestep.server.domain.member.model.ChildProfile;
 import com.onestep.server.global.error.BusinessException;
 import com.onestep.server.global.error.CommonErrorCode;
@@ -74,9 +77,18 @@ public class GameSessionService {
 				session.getSessionId(),
 				start.topic().getTitle(),
 				start.topic().getNpcEmotion(),
+				child.getCommLevel(),
 				GameTurnResponse.from(start.firstTurn()),
 				start.timings(),
 				start.fallback());
+	}
+
+	public GameSessionResponse getSession(Long memberId, Long sessionId) {
+		SessionRow session = sessionReader.getOwnedSession(memberId, sessionId);
+		List<ChatTurn> turns = gameMapper.findTurns(sessionId);
+		GameTurnResponse turn = turns.isEmpty() ? null
+				: GameTurnResponse.of(turns.getLast(), chatTurnConverter.readChoices(turns.getLast()));
+		return GameSessionResponse.of(session, turn, gameMapper.findAttempts(sessionId));
 	}
 
 	private DialogueStart startDialogue(Long sessionId, ChildProfile child, PlaceContext place,

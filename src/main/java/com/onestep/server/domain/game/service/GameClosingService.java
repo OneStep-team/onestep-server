@@ -32,6 +32,9 @@ public class GameClosingService {
 
 	public GameClosingResponse close(Long memberId, Long sessionId, GameClosingRequest request) {
 		SessionRow session = sessionReader.getOwnedSession(memberId, sessionId);
+		if ("READY".equals(session.getStatus()) && request.choice() == ClosingChoice.VIDEO_LETTER) {
+			return GameClosingResponse.ready(prepareVideoLetter(session));
+		}
 		ChatTurn closingTurn = gameMapper.findTurn(sessionId, CLOSING_TURN_NO);
 		if (!"CHAT".equals(session.getStatus()) || closingTurn == null) {
 			throw new BusinessException(GameErrorCode.INVALID_STATUS);
@@ -50,13 +53,7 @@ public class GameClosingService {
 			return GameClosingResponse.done();
 		}
 
-		AiVideoLetter.PrepareResponse prepare = aiClient.prepareVideoLetter(sessionId,
-				new AiVideoLetter.PrepareRequest(session.getPlaceCode(), session.getNpcName(),
-						session.getChildNickname(), session.getCommLevel(), session.getNpcEmotion(),
-						session.getTopicTitle(), session.getTopicSituation(), session.getTargetSkill(), null));
-		if (prepare == null) {
-			throw new AiCallException();
-		}
+		AiVideoLetter.PrepareResponse prepare = prepareVideoLetter(session);
 		transactionTemplate.executeWithoutResult(status -> {
 			saveClosingAnswer(closingTurn, answerText);
 			gameMapper.updateSessionStatus(sessionId, "READY", ClosingChoice.VIDEO_LETTER.name(), false);
@@ -71,6 +68,17 @@ public class GameClosingService {
 		}
 		sessionCompleter.complete(sessionId, null);
 		return GameClosingResponse.done();
+	}
+
+	private AiVideoLetter.PrepareResponse prepareVideoLetter(SessionRow session) {
+		AiVideoLetter.PrepareResponse prepare = aiClient.prepareVideoLetter(session.getSessionId(),
+				new AiVideoLetter.PrepareRequest(session.getPlaceCode(), session.getNpcName(),
+						session.getChildNickname(), session.getCommLevel(), session.getNpcEmotion(),
+						session.getTopicTitle(), session.getTopicSituation(), session.getTargetSkill(), null));
+		if (prepare == null) {
+			throw new AiCallException();
+		}
+		return prepare;
 	}
 
 	private void saveClosingAnswer(ChatTurn closingTurn, String answerText) {

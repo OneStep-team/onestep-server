@@ -8,19 +8,22 @@ public record GameAnswerResponse(
 		AnswerResult result,
 		String npcReaction,
 		Boolean highlightCorrectChoice,
+		Integer correctChoiceIndex,
 		GameTurnResponse nextTurn,
 		Integer transitionDelayMs,
 		String stabilizingMessage) {
 
 	public static GameAnswerResponse correct(String npcReaction, GameTurnResponse nextTurn, int transitionDelayMs) {
-		return new GameAnswerResponse(AnswerResult.CORRECT, npcReaction, null, nextTurn, transitionDelayMs, null);
+		return new GameAnswerResponse(AnswerResult.CORRECT, npcReaction, null, null, nextTurn, transitionDelayMs,
+				null);
 	}
 
-	public static GameAnswerResponse retry(AnswerResult result, String npcReaction, boolean highlightCorrectChoice) {
-		return new GameAnswerResponse(result, npcReaction, highlightCorrectChoice, null, null, null);
+	public static GameAnswerResponse retry(AnswerResult result, String npcReaction, Integer correctChoiceIndex) {
+		return new GameAnswerResponse(result, npcReaction, correctChoiceIndex != null, correctChoiceIndex, null, null,
+				null);
 	}
 
 	public static GameAnswerResponse blocked(String stabilizingMessage) {
-		return new GameAnswerResponse(AnswerResult.BLOCKED, null, null, null, null, stabilizingMessage);
+		return new GameAnswerResponse(AnswerResult.BLOCKED, null, null, null, null, null, stabilizingMessage);
 	}
 }

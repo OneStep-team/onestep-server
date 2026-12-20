@@ -30,6 +30,7 @@ onestep:
   ai:
     base-url: http://localhost:8081/api/ai
     timeout: 15s
+    video-letter-timeout: 30s
     report-timeout: 70s
   weather:
     base-url: https://api.open-meteo.com/v1

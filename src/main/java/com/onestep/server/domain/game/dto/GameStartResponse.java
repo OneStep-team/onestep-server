@@ -6,6 +6,7 @@ public record GameStartResponse(
 		Long sessionId,
 		String topicTitle,
 		String topicEmotion,
+		int commLevel,
 		GameTurnResponse turn,
 		TimingsResponse timings,
 		@JsonProperty("isFallback") boolean isFallback) {

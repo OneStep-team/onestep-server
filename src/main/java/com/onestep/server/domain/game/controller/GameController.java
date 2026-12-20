@@ -6,6 +6,7 @@ import com.onestep.server.domain.game.dto.GameAnswerResponse;
 import com.onestep.server.domain.game.dto.GameClosingRequest;
 import com.onestep.server.domain.game.dto.GameClosingResponse;
 import com.onestep.server.domain.game.dto.GamePlaceResponse;
+import com.onestep.server.domain.game.dto.GameSessionResponse;
 import com.onestep.server.domain.game.dto.GameStartRequest;
 import com.onestep.server.domain.game.dto.GameStartResponse;
 import com.onestep.server.domain.game.dto.VideoLetterRequest;
@@ -52,6 +53,12 @@ public class GameController {
 	public ApiResponse<GameStartResponse> startSession(@AuthenticationPrincipal AuthMember authMember,
 			@Valid @RequestBody GameStartRequest request) {
 		return ApiResponse.created(gameSessionService.startSession(authMember.memberId(), request));
+	}
+
+	@GetMapping("/sessions/{sessionId}")
+	public ApiResponse<GameSessionResponse> getSession(@AuthenticationPrincipal AuthMember authMember,
+			@PathVariable Long sessionId) {
+		return ApiResponse.ok(gameSessionService.getSession(authMember.memberId(), sessionId));
 	}
 
 	@PostMapping("/sessions/{sessionId}/answers")

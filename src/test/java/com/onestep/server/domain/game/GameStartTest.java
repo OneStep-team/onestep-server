@@ -57,6 +57,7 @@ class GameStartTest extends IntegrationTest {
 				.andExpect(status().isCreated())
 				.andExpect(jsonPath("$.result.sessionId").isNumber())
 				.andExpect(jsonPath("$.result.topicTitle").value("미끄럼틀 새치기"))
+				.andExpect(jsonPath("$.result.commLevel").value(2))
 				.andExpect(jsonPath("$.result.turn.npcLine").value("내 표정을 보고 어떤 기분일까?"))
 				.andExpect(jsonPath("$.result.turn.choices[0].text").value("화났어"))
 				.andExpect(jsonPath("$.result.turn.choices[0].isCorrect").doesNotExist())

@@ -46,7 +46,9 @@ public class GameVideoLetterService {
 			throw new AiCallException();
 		}
 		cached = clips.stream().map(FeedbackAudioResponse::from).toList();
-		coachingPack = cached;
+		if (cached.stream().allMatch(clip -> clip.audioBase64() != null && !clip.audioBase64().isBlank())) {
+			coachingPack = cached;
+		}
 		return cached;
 	}
 

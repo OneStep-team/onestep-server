@@ -13,4 +13,5 @@ public class AnswerRow {
 	private Boolean isCorrect;
 	private Boolean isUnknown;
 	private Boolean isBlocked;
+	private Integer responseLatencyMs;
 }

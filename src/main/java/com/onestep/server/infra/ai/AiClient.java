@@ -31,10 +31,12 @@ public class AiClient {
 	private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(3);
 
 	private final RestClient restClient;
+	private final RestClient videoLetterRestClient;
 	private final RestClient reportRestClient;
 
 	public AiClient(AiProperties properties) {
 		this.restClient = createRestClient(properties.baseUrl(), properties.timeout());
+		this.videoLetterRestClient = createRestClient(properties.baseUrl(), properties.videoLetterTimeout());
 		this.reportRestClient = createRestClient(properties.baseUrl(), properties.reportTimeout());
 	}
 
@@ -109,7 +111,7 @@ public class AiClient {
 	}
 
 	public AiVideoLetter.EvaluateResponse evaluateVideoLetter(AiVideoLetter.EvaluateRequest request) {
-		return call("video-letter/evaluate", () -> restClient.post()
+		return call("video-letter/evaluate", () -> videoLetterRestClient.post()
 				.uri("/video-letter/evaluate")
 				.body(request)
 				.retrieve()
@@ -133,7 +135,7 @@ public class AiClient {
 		parts.add("metadata", new HttpEntity<>(metadata, metadataHeaders));
 		parts.add("audio", new HttpEntity<>(audioResource, audioHeaders));
 
-		return call("video-letter/evaluate-audio", () -> restClient.post()
+		return call("video-letter/evaluate-audio", () -> videoLetterRestClient.post()
 				.uri("/video-letter/evaluate-audio")
 				.contentType(MediaType.MULTIPART_FORM_DATA)
 				.body(parts)
