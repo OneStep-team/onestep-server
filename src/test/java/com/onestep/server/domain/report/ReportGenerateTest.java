@@ -3,6 +3,7 @@ package com.onestep.server.domain.report;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.then;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -17,6 +18,7 @@ import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -78,6 +80,37 @@ class ReportGenerateTest extends IntegrationTest {
 						"SELECT weak_turn_role FROM child_learning_profiles WHERE child_id = :id")
 				.param("id", childId).query(String.class).optional().orElse(null);
 		assertThat(weakTurnRole).isNull();
+	}
+
+	@Test
+	@DisplayName("답변 반응 시간과 3번째 시도부터의 정답 강조를 AI에 보낸다")
+	void sendAnswerMetrics() {
+		testData.insertReport(sessionId, "GENERATING");
+		testData.jdbc().sql("""
+						INSERT INTO chat_turns (session_id, turn_no, turn_role, npc_line, choices)
+						VALUES (:id, 1, 'EMOTION', '어떤 기분일까?', '[]')
+						""")
+				.param("id", sessionId).update();
+		for (int attemptNo = 1; attemptNo <= 3; attemptNo++) {
+			testData.jdbc().sql("""
+							INSERT INTO chat_answers (turn_id, attempt_no, answer_text, is_correct, response_latency_ms)
+							SELECT turn_id, :attemptNo, '답', :correct, :latency FROM chat_turns WHERE session_id = :id
+							""")
+					.param("attemptNo", attemptNo)
+					.param("correct", attemptNo == 3)
+					.param("latency", attemptNo * 1000)
+					.param("id", sessionId)
+					.update();
+		}
+		given(aiClient.generateReport(any())).willThrow(new AiCallException());
+
+		reportGenerator.generate(sessionId);
+
+		ArgumentCaptor<AiReport.Request> captor = ArgumentCaptor.forClass(AiReport.Request.class);
+		then(aiClient).should().generateReport(captor.capture());
+		List<AiReport.ChatAnswer> answers = captor.getValue().chatTurns().getFirst().answers();
+		assertThat(answers).extracting(AiReport.ChatAnswer::highlightShown).containsExactly(false, false, true);
+		assertThat(answers).extracting(AiReport.ChatAnswer::responseLatencyMs).containsExactly(1000, 2000, 3000);
 	}
 
 	@Test

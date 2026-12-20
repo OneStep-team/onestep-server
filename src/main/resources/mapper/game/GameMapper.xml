@@ -147,8 +147,10 @@
     </select>
 
     <insert id="insertAnswer" useGeneratedKeys="true" keyProperty="answerId">
-        INSERT INTO chat_answers (turn_id, attempt_no, answer_text, is_correct, is_unknown, is_blocked)
-        VALUES (#{turnId}, #{attemptNo}, #{answerText}, #{isCorrect}, #{isUnknown}, #{isBlocked})
+        INSERT INTO chat_answers (turn_id, attempt_no, answer_text, is_correct, is_unknown, is_blocked,
+                                  response_latency_ms)
+        VALUES (#{turnId}, #{attemptNo}, #{answerText}, #{isCorrect}, #{isUnknown}, #{isBlocked},
+                #{responseLatencyMs})
     </insert>
 
     <insert id="insertAlert">
@@ -198,7 +200,8 @@
                a.answer_text,
                a.is_correct,
                a.is_unknown,
-               a.is_blocked
+               a.is_blocked,
+               a.response_latency_ms
         FROM chat_answers a
                  JOIN chat_turns t ON t.turn_id = a.turn_id
         WHERE t.session_id = #{sessionId}

@@ -18,6 +18,7 @@ import com.onestep.server.infra.ai.AiCallException;
 import com.onestep.server.infra.ai.AiClient;
 import com.onestep.server.infra.ai.dto.AiDialogue;
 import com.onestep.server.infra.ai.dto.AiSafety;
+import java.util.List;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -47,7 +48,8 @@ public class GameAnswerService {
 		if (turn == null || gameMapper.findTurn(sessionId, request.turnNo() + 1) != null) {
 			throw new BusinessException(GameErrorCode.INVALID_STATUS);
 		}
-		AiDialogue.Choice choice = chatTurnConverter.readChoices(turn).stream()
+		List<AiDialogue.Choice> choices = chatTurnConverter.readChoices(turn);
+		AiDialogue.Choice choice = choices.stream()
 				.filter(c -> c.index() == request.choiceIndex())
 				.findFirst()
 				.orElseThrow(() -> new BusinessException(CommonErrorCode.INVALID_INPUT));
@@ -56,7 +58,7 @@ public class GameAnswerService {
 		if (request.freeText() != null && !request.freeText().isBlank()) {
 			AiSafety.Response safety = aiClient.checkSafety(new AiSafety.Request(SOURCE_SHORT_CHAT, request.freeText()));
 			if (safety.blocked()) {
-				saveBlocked(sessionId, turn, attemptNo, request.freeText(),
+				saveBlocked(sessionId, turn, attemptNo, request.freeText(), request.responseLatencyMs(),
 						safety.shouldCreateAlert() ? safety.category() : null);
 				return GameAnswerResponse.blocked(safety.stabilizingMessage());
 			}
@@ -65,7 +67,7 @@ public class GameAnswerService {
 		if (Boolean.TRUE.equals(choice.isCorrect())) {
 			return answerCorrect(session, turn, choice, attemptNo, request);
 		}
-		return answerWrong(session, turn, choice, attemptNo, request);
+		return answerWrong(session, turn, choice, correctChoiceIndex(choices), attemptNo, request);
 	}
 
 	private GameAnswerResponse answerCorrect(SessionRow session, ChatTurn turn, AiDialogue.Choice choice,
@@ -91,14 +93,15 @@ public class GameAnswerService {
 		}
 
 		transactionTemplate.executeWithoutResult(status -> {
-			gameMapper.insertAnswer(answer(turn, attemptNo, choice.text(), true, false, false));
+			gameMapper.insertAnswer(answer(turn, attemptNo, choice.text(), true, false, false,
+					request.responseLatencyMs()));
 			gameMapper.insertTurn(chatTurnConverter.toChatTurn(session.getSessionId(), nextTurn));
 		});
 		return GameAnswerResponse.correct(praise, GameTurnResponse.from(nextTurn), delay);
 	}
 
 	private GameAnswerResponse answerWrong(SessionRow session, ChatTurn turn, AiDialogue.Choice choice,
-			int attemptNo, GameAnswerRequest request) {
+			Integer correctChoiceIndex, int attemptNo, GameAnswerRequest request) {
 		boolean unknown = choice.isUnknown();
 		String reaction;
 		boolean highlight;
@@ -113,24 +116,36 @@ public class GameAnswerService {
 				throw new AiCallException();
 			}
 			if (response.isBlocked()) {
-				saveBlocked(session.getSessionId(), turn, attemptNo, choice.text(), response.alertCategory());
+				saveBlocked(session.getSessionId(), turn, attemptNo, choice.text(), request.responseLatencyMs(),
+						response.alertCategory());
 				return GameAnswerResponse.blocked(response.stabilizingMessage());
 			}
 			reaction = response.npcReaction() != null ? response.npcReaction() : choice.npcReaction();
 			highlight = response.highlightCorrectChoice();
 		}
 
-		gameMapper.insertAnswer(answer(turn, attemptNo, choice.text(), unknown ? null : false, unknown, false));
-		return GameAnswerResponse.retry(unknown ? AnswerResult.UNKNOWN : AnswerResult.RETRY, reaction, highlight);
+		gameMapper.insertAnswer(answer(turn, attemptNo, choice.text(), unknown ? null : false, unknown, false,
+				request.responseLatencyMs()));
+		return GameAnswerResponse.retry(unknown ? AnswerResult.UNKNOWN : AnswerResult.RETRY, reaction,
+				highlight ? correctChoiceIndex : null);
 	}
 
-	private void saveBlocked(Long sessionId, ChatTurn turn, int attemptNo, String text, String alertCategory) {
+	private void saveBlocked(Long sessionId, ChatTurn turn, int attemptNo, String text, Integer responseLatencyMs,
+			String alertCategory) {
 		transactionTemplate.executeWithoutResult(status -> {
-			gameMapper.insertAnswer(answer(turn, attemptNo, text, null, false, true));
+			gameMapper.insertAnswer(answer(turn, attemptNo, text, null, false, true, responseLatencyMs));
 			if (alertCategory != null && ALERT_CATEGORIES.contains(alertCategory)) {
 				gameMapper.insertAlert(sessionId, SOURCE_SHORT_CHAT, alertCategory);
 			}
 		});
+	}
+
+	private static Integer correctChoiceIndex(List<AiDialogue.Choice> choices) {
+		return choices.stream()
+				.filter(choice -> Boolean.TRUE.equals(choice.isCorrect()))
+				.map(AiDialogue.Choice::index)
+				.findFirst()
+				.orElse(null);
 	}
 
 	private DefaultContent defaultContent(SessionRow session) {
@@ -138,7 +153,7 @@ public class GameAnswerService {
 	}
 
 	private static ChatAnswer answer(ChatTurn turn, int attemptNo, String text, Boolean correct, boolean unknown,
-			boolean blocked) {
+			boolean blocked, Integer responseLatencyMs) {
 		return ChatAnswer.builder()
 				.turnId(turn.getTurnId())
 				.attemptNo(attemptNo)
@@ -146,6 +161,7 @@ public class GameAnswerService {
 				.isCorrect(correct)
 				.isUnknown(unknown)
 				.isBlocked(blocked)
+				.responseLatencyMs(responseLatencyMs)
 				.build();
 	}
 }

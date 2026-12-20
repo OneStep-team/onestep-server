@@ -19,6 +19,8 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class ReportRequestFactory {
 
+	private static final int HIGHLIGHT_FROM_ATTEMPT_NO = 3;
+
 	private final GameMapper gameMapper;
 	private final AiContextFactory aiContextFactory;
 	private final ChatTurnConverter chatTurnConverter;
@@ -69,8 +71,8 @@ public class ReportRequestFactory {
 						answer.getIsBlocked(),
 						null,
 						choiceType(choices, answer.getAnswerText()),
-						answer.getAttemptNo() >= 2,
-						null))
+						answer.getAttemptNo() >= HIGHLIGHT_FROM_ATTEMPT_NO,
+						answer.getResponseLatencyMs()))
 				.toList();
 		return new AiReport.ChatTurn(turn.getTurnNo(), turn.getTurnRole(), turn.getNpcLine(), turn.getHint(),
 				turnAnswers);
