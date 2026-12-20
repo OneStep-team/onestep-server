@@ -44,8 +44,8 @@ public class GameController {
 	private final GameVideoLetterService gameVideoLetterService;
 
 	@GetMapping("/places")
-	public ApiResponse<List<GamePlaceResponse>> getPlaces(@AuthenticationPrincipal AuthMember authMember) {
-		return ApiResponse.ok(gameSessionService.getPlaces(authMember.memberId()));
+	public ApiResponse<List<GamePlaceResponse>> getPlaces() {
+		return ApiResponse.ok(gameSessionService.getPlaces());
 	}
 
 	@PostMapping("/sessions")
