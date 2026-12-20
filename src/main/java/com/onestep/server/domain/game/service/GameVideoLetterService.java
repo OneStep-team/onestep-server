@@ -7,7 +7,7 @@ import com.onestep.server.domain.game.error.GameErrorCode;
 import com.onestep.server.domain.game.mapper.GameMapper;
 import com.onestep.server.domain.game.model.SessionRow;
 import com.onestep.server.domain.game.model.VideoLetterAttempt;
-import com.onestep.server.domain.game.model.VideoLetterException;
+import com.onestep.server.domain.game.model.VideoLetterProgress;
 import com.onestep.server.global.error.BusinessException;
 import com.onestep.server.global.error.CommonErrorCode;
 import com.onestep.server.infra.ai.AiCallException;
@@ -25,7 +25,6 @@ import org.springframework.web.multipart.MultipartFile;
 @RequiredArgsConstructor
 public class GameVideoLetterService {
 
-	private static final int MAX_ATTEMPTS = 3;
 	private static final String DEFAULT_AUDIO_TYPE = "audio/webm";
 	private static final Set<String> ALERT_CATEGORIES = Set.of("SELF_HARM", "VIOLENCE", "ANXIETY");
 
@@ -57,21 +56,20 @@ public class GameVideoLetterService {
 		if (!"READY".equals(session.getStatus()) && !"CALL".equals(session.getStatus())) {
 			throw new BusinessException(GameErrorCode.INVALID_STATUS);
 		}
-		List<VideoLetterAttempt> attempts = gameMapper.findAttempts(sessionId);
-		if (attempts.size() >= MAX_ATTEMPTS || attempts.stream().anyMatch(VideoLetterAttempt::getIsSuccess)) {
+		VideoLetterProgress progress = new VideoLetterProgress(gameMapper.findAttempts(sessionId));
+		if (progress.isFinished()) {
 			throw new BusinessException(GameErrorCode.INVALID_STATUS);
 		}
-		int attemptNo = attempts.size() + 1;
-		boolean guided = !attempts.isEmpty() && isModelAnswerShown(attempts.getLast());
+		boolean guided = progress.isModelAnswerShown();
 
-		AiVideoLetter.EvaluateResponse result = evaluate(session, attemptNo, guided, request, audio);
+		AiVideoLetter.EvaluateResponse result = evaluate(session, progress.nextChanceNo(), guided, request, audio);
 		if (result == null) {
 			throw new AiCallException();
 		}
 
 		VideoLetterAttempt attempt = VideoLetterAttempt.builder()
 				.sessionId(sessionId)
-				.attemptNo(attemptNo)
+				.attemptNo(progress.nextAttemptNo())
 				.isGuided(guided)
 				.targetEmotion(session.getNpcEmotion())
 				.detectedEmotion(result.detectedEmotion() != null ? result.detectedEmotion() : name(request.detectedEmotion()))
@@ -81,7 +79,7 @@ public class GameVideoLetterService {
 				.isExpressionOk(result.isExpressionOk())
 				.isSpeechOk(result.isSpeechOk())
 				.isSuccess(result.isSuccess())
-				.exceptionType(request.exceptionType() != null ? request.exceptionType().name() : result.exceptionType())
+				.exceptionType(result.exceptionType())
 				.isBlocked(result.isBlocked())
 				.build();
 
@@ -95,18 +93,17 @@ public class GameVideoLetterService {
 			}
 		});
 
-		boolean finished = result.isSuccess() || attemptNo >= MAX_ATTEMPTS;
-		return VideoLetterResponse.of(attemptNo, result, finished);
+		return VideoLetterResponse.of(attempt.getAttemptNo(), result, progress.with(attempt));
 	}
 
-	private AiVideoLetter.EvaluateResponse evaluate(SessionRow session, int attemptNo, boolean guided,
+	private AiVideoLetter.EvaluateResponse evaluate(SessionRow session, int chanceNo, boolean guided,
 			VideoLetterRequest request, MultipartFile audio) {
 		boolean hasAudio = audio != null && !audio.isEmpty();
 		String filename = hasAudio && audio.getOriginalFilename() != null ? audio.getOriginalFilename() : "speech.webm";
 		String contentType = hasAudio && audio.getContentType() != null ? audio.getContentType() : DEFAULT_AUDIO_TYPE;
 
 		AiVideoLetter.EvaluateRequest metadata = new AiVideoLetter.EvaluateRequest(
-				session.getSessionId(), attemptNo, guided, session.getNpcName(), session.getPlaceCode(),
+				session.getSessionId(), chanceNo, guided, session.getNpcName(), session.getPlaceCode(),
 				session.getCommLevel(), session.getNpcEmotion(), session.getTopicTitle(), session.getTopicSituation(),
 				session.getTargetSkill(), name(request.detectedEmotion()), request.confidence(),
 				request.peakConfidence(), request.targetMatchRatio(), request.eyeContactRatio(),
@@ -124,13 +121,6 @@ public class GameVideoLetterService {
 		} catch (IOException e) {
 			throw new BusinessException(CommonErrorCode.INVALID_INPUT);
 		}
-	}
-
-	private static boolean isModelAnswerShown(VideoLetterAttempt last) {
-		if (VideoLetterException.NO_RESPONSE.name().equals(last.getExceptionType())) {
-			return true;
-		}
-		return last.getAttemptNo() == 2 && !VideoLetterException.NO_FACE.name().equals(last.getExceptionType());
 	}
 
 	private static String name(Enum<?> value) {

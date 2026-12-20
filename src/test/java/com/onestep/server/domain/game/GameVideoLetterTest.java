@@ -22,6 +22,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -100,7 +101,7 @@ class GameVideoLetterTest extends IntegrationTest {
 	}
 
 	@Test
-	@DisplayName("영상편지를 3번 보낸 세션은 조회하면 끝난 것으로 나온다")
+	@DisplayName("기회 3번을 다 쓴 세션은 조회하면 끝난 것으로 나온다")
 	void finishedAfterThreeAttempts() throws Exception {
 		updateStatus("CALL");
 		insertAttempt(1, null);
@@ -112,7 +113,52 @@ class GameVideoLetterTest extends IntegrationTest {
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.result.status").value("CALL"))
 				.andExpect(jsonPath("$.result.videoLetterAttemptCount").value(3))
+				.andExpect(jsonPath("$.result.videoLetterRemainingChances").value(0))
 				.andExpect(jsonPath("$.result.videoLetterFinished").value(true));
+	}
+
+	@ParameterizedTest(name = "{0}")
+	@ValueSource(strings = {"NO_RESPONSE", "NO_FACE"})
+	@DisplayName("AI가 예외로 판정한 시도는 몇 번이든 기회에서 빼지 않는다")
+	void exceptionKeepsChances(String exceptionType) throws Exception {
+		updateStatus("CALL");
+		insertAttempt(1, null);
+		insertAttempt(2, exceptionType);
+		insertAttempt(3, exceptionType);
+		given(aiClient.evaluateVideoLetter(any())).willReturn(exception(exceptionType));
+
+		submit("{\"detectedEmotion\":\"NEUTRAL\"}")
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.result.attemptNo").value(4))
+				.andExpect(jsonPath("$.result.remainingChances").value(2))
+				.andExpect(jsonPath("$.result.finished").value(false));
+
+		ArgumentCaptor<AiVideoLetter.EvaluateRequest> captor = ArgumentCaptor.forClass(AiVideoLetter.EvaluateRequest.class);
+		then(aiClient).should().evaluateVideoLetter(captor.capture());
+		assertThat(captor.getValue().attemptNo()).isEqualTo(2);
+	}
+
+	@Test
+	@DisplayName("예외가 섞여 있어도 3번째로 틀리면 끝난다")
+	void finishedAfterThirdWrong() throws Exception {
+		updateStatus("CALL");
+		insertAttempt(1, null);
+		insertAttempt(2, "NO_RESPONSE");
+		insertAttempt(3, null);
+		insertAttempt(4, "NO_FACE");
+		given(aiClient.evaluateVideoLetter(any())).willReturn(evaluation(false, "BOTH_MISMATCH"));
+
+		submit("{\"detectedEmotion\":\"NEUTRAL\"}")
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.result.remainingChances").value(0))
+				.andExpect(jsonPath("$.result.finished").value(true));
+
+		ArgumentCaptor<AiVideoLetter.EvaluateRequest> captor = ArgumentCaptor.forClass(AiVideoLetter.EvaluateRequest.class);
+		then(aiClient).should().evaluateVideoLetter(captor.capture());
+		assertThat(captor.getValue().attemptNo()).isEqualTo(3);
+		assertThat(captor.getValue().isGuided()).isTrue();
+
+		submit("{\"detectedEmotion\":\"NEUTRAL\"}").andExpect(status().isConflict());
 	}
 
 	@Test
@@ -129,6 +175,7 @@ class GameVideoLetterTest extends IntegrationTest {
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.result.attemptNo").value(1))
 				.andExpect(jsonPath("$.result.isSuccess").value(false))
+				.andExpect(jsonPath("$.result.remainingChances").value(2))
 				.andExpect(jsonPath("$.result.finished").value(false));
 
 		assertThat(sessionStatus()).isEqualTo("CALL");
@@ -141,7 +188,7 @@ class GameVideoLetterTest extends IntegrationTest {
 	@DisplayName("녹음 없이(무응답) 보내면 JSON 판정을 쓴다")
 	void submitWithoutAudio() throws Exception {
 		updateStatus("CALL");
-		given(aiClient.evaluateVideoLetter(any())).willReturn(evaluation(false, "NO_RESPONSE"));
+		given(aiClient.evaluateVideoLetter(any())).willReturn(exception("NO_RESPONSE"));
 
 		mockMvc.perform(multipart("/api/game/sessions/{id}/video-letters", sessionId)
 						.file(metadata("{\"exceptionType\":\"NO_RESPONSE\"}"))
@@ -180,6 +227,12 @@ class GameVideoLetterTest extends IntegrationTest {
 				.andExpect(jsonPath("$.code").value("INVALID_STATUS"));
 	}
 
+	private ResultActions submit(String json) throws Exception {
+		return mockMvc.perform(multipart("/api/game/sessions/{id}/video-letters", sessionId)
+				.file(metadata(json))
+				.header(HttpHeaders.AUTHORIZATION, memberToken(memberId)));
+	}
+
 	private ResultActions closing(String choice) throws Exception {
 		return mockMvc.perform(post("/api/game/sessions/{id}/closing", sessionId)
 				.header(HttpHeaders.AUTHORIZATION, memberToken(memberId))
@@ -211,6 +264,12 @@ class GameVideoLetterTest extends IntegrationTest {
 	private String sessionStatus() {
 		return testData.jdbc().sql("SELECT status FROM learning_sessions WHERE session_id = :id")
 				.param("id", sessionId).query(String.class).single();
+	}
+
+	private static AiVideoLetter.EvaluateResponse exception(String exceptionType) {
+		return new AiVideoLetter.EvaluateResponse(1, false, "HAPPY", null, null, null, null, null,
+				null, null, null, false, exceptionType, exceptionType, false, null, null,
+				"다시 해 볼까?", null, List.of(), false, false, null, null, "EXCEPTION", false);
 	}
 
 	private static AiVideoLetter.EvaluateResponse evaluation(boolean success, String failureReason) {
