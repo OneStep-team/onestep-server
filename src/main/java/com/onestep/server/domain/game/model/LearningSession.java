@@ -13,5 +13,5 @@ public class LearningSession {
 
 	private Long sessionId;
 	private Long childId;
-	private Long topicId;
+	private Long placeId;
 }

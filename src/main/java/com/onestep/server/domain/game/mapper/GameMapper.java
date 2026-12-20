@@ -11,7 +11,9 @@ import com.onestep.server.domain.game.model.LearningProfileRow;
 import com.onestep.server.domain.game.model.LearningSession;
 import com.onestep.server.domain.game.model.PlaceContext;
 import com.onestep.server.domain.game.model.RagDocumentRow;
+import com.onestep.server.domain.game.model.RecentTopic;
 import com.onestep.server.domain.game.model.SessionRow;
+import com.onestep.server.domain.game.model.SessionTopic;
 import com.onestep.server.domain.game.model.VideoLetterAttempt;
 import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
@@ -32,9 +34,11 @@ public interface GameMapper {
 
 	LearningProfileRow findLearningProfile(Long childId);
 
+	List<RecentTopic> findRecentTopics(Long childId);
+
 	void insertSession(LearningSession session);
 
-	void updateSessionStart(@Param("sessionId") Long sessionId, @Param("topicId") Long topicId,
+	void updateSessionStart(@Param("sessionId") Long sessionId, @Param("topic") SessionTopic topic,
 			@Param("isFallback") boolean isFallback);
 
 	SessionRow findSession(Long sessionId);

@@ -5,13 +5,12 @@
     <select id="findByMemberId" resultType="com.onestep.server.domain.report.model.ReportSummary">
         SELECT r.report_id,
                r.session_id,
-               t.title AS topic_title,
+               s.topic_title,
                r.status,
                r.created_at
         FROM guardian_reports r
                  JOIN learning_sessions s ON s.session_id = r.session_id
                  JOIN child_profiles c ON c.child_id = s.child_id
-                 JOIN practice_topics t ON t.topic_id = s.topic_id
         WHERE c.member_id = #{memberId}
         ORDER BY r.created_at DESC, r.report_id DESC
     </select>
@@ -24,12 +23,11 @@
                r.summary,
                r.home_mission,
                r.detail,
-               t.title AS topic_title,
+               s.topic_title,
                s.started_at
         FROM guardian_reports r
                  JOIN learning_sessions s ON s.session_id = r.session_id
                  JOIN child_profiles c ON c.child_id = s.child_id
-                 JOIN practice_topics t ON t.topic_id = s.topic_id
         WHERE r.report_id = #{reportId}
     </select>
 

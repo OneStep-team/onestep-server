@@ -68,13 +68,18 @@ public final class AiDialogue {
 			String source) {
 	}
 
+	public record RecentTopic(String title, String npcEmotion, String targetSkill) {
+	}
+
 	public record DraftRequest(
 			Long sessionId,
 			String placeCode,
 			String npcName,
 			String npcPersonality,
 			TopicCandidate topic,
+			boolean generateTopic,
 			List<TopicCandidate> candidateTopics,
+			List<RecentTopic> recentTopics,
 			ChildProfile childProfile,
 			List<RagDocument> ragDocuments,
 			String dbDefaultContentJson) {
@@ -85,6 +90,7 @@ public final class AiDialogue {
 			Long sessionId,
 			Long selectedTopicId,
 			String topicTitle,
+			String topicSituation,
 			String topicEmotion,
 			String targetSkill,
 			Turn firstTurn,

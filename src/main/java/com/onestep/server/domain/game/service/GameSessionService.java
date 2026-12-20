@@ -14,6 +14,7 @@ import com.onestep.server.domain.game.model.GameTopic;
 import com.onestep.server.domain.game.model.LearningSession;
 import com.onestep.server.domain.game.model.PlaceContext;
 import com.onestep.server.domain.game.model.SessionRow;
+import com.onestep.server.domain.game.model.SessionTopic;
 import com.onestep.server.domain.member.model.ChildProfile;
 import com.onestep.server.global.error.BusinessException;
 import com.onestep.server.global.error.CommonErrorCode;
@@ -62,21 +63,21 @@ public class GameSessionService {
 
 		LearningSession session = LearningSession.builder()
 				.childId(child.getChildId())
-				.topicId(chosen != null ? chosen.getTopicId() : candidates.getFirst().getTopicId())
+				.placeId(place.getPlaceId())
 				.build();
 		gameMapper.insertSession(session);
 
 		DialogueStart start = startDialogue(session.getSessionId(), child, place, candidates, chosen);
 
 		transactionTemplate.executeWithoutResult(status -> {
-			gameMapper.updateSessionStart(session.getSessionId(), start.topic().getTopicId(), start.fallback());
+			gameMapper.updateSessionStart(session.getSessionId(), start.topic(), start.fallback());
 			gameMapper.insertTurn(chatTurnConverter.toChatTurn(session.getSessionId(), start.firstTurn()));
 		});
 
 		return new GameStartResponse(
 				session.getSessionId(),
-				start.topic().getTitle(),
-				start.topic().getNpcEmotion(),
+				start.topic().title(),
+				start.topic().npcEmotion(),
 				child.getCommLevel(),
 				GameTurnResponse.from(start.firstTurn()),
 				start.timings(),
@@ -100,7 +101,9 @@ public class GameSessionService {
 					place.getNpcName(),
 					place.getNpcPersonality(),
 					chosen == null ? null : toCandidate(chosen, place.getCode()),
+					chosen == null,
 					candidates.stream().map(topic -> toCandidate(topic, place.getCode())).toList(),
+					aiContextFactory.recentTopics(child.getChildId()),
 					aiContextFactory.childProfile(child.getChildId(), child.getNickname(), child.getBirthDate(),
 							child.getCommLevel(), child.getInterests()),
 					aiContextFactory.ragDocuments(place.getPlaceId()),
@@ -108,8 +111,8 @@ public class GameSessionService {
 			if (draft == null || draft.firstTurn() == null) {
 				throw new AiCallException();
 			}
-			CandidateTopic topic = draft.isFallback() ? defaultTopic(place, candidates)
-					: chosen != null ? chosen : selectedTopic(candidates, draft.selectedTopicId());
+			SessionTopic topic = draft.isFallback() ? defaultTopic(place, candidates)
+					: chosen != null ? SessionTopic.from(chosen) : selectedTopic(candidates, draft);
 			return new DialogueStart(topic, draft.firstTurn(), draft.isFallback(),
 					TimingsResponse.of(draft.recommendedTimings(), child.getCommLevel()));
 		} catch (AiCallException e) {
@@ -119,19 +122,29 @@ public class GameSessionService {
 		}
 	}
 
-	private CandidateTopic defaultTopic(PlaceContext place, List<CandidateTopic> candidates) {
+	private SessionTopic defaultTopic(PlaceContext place, List<CandidateTopic> candidates) {
 		DefaultContent content = jsonConverter.read(place.getDefaultContent(), DefaultContent.class);
 		return candidates.stream()
 				.filter(candidate -> candidate.getIsDefault() && candidate.getNpcEmotion().equals(content.topicEmotion()))
 				.findFirst()
-				.orElse(candidates.getFirst());
+				.map(SessionTopic::from)
+				.orElseGet(() -> SessionTopic.from(candidates.getFirst()));
 	}
 
-	private static CandidateTopic selectedTopic(List<CandidateTopic> candidates, Long topicId) {
+	private static SessionTopic selectedTopic(List<CandidateTopic> candidates, AiDialogue.DraftResponse draft) {
 		return candidates.stream()
-				.filter(candidate -> candidate.getTopicId().equals(topicId))
+				.filter(candidate -> candidate.getTopicId().equals(draft.selectedTopicId()))
 				.findFirst()
-				.orElse(candidates.getFirst());
+				.map(SessionTopic::from)
+				.orElseGet(() -> generatedTopic(draft));
+	}
+
+	private static SessionTopic generatedTopic(AiDialogue.DraftResponse draft) {
+		SessionTopic topic = SessionTopic.generated(draft);
+		if (!topic.isValid()) {
+			throw new AiCallException();
+		}
+		return topic;
 	}
 
 	private static CandidateTopic findTopic(List<CandidateTopic> candidates, Long topicId) {
@@ -146,7 +159,7 @@ public class GameSessionService {
 				topic.getSituation(), topic.getTargetSkill(), topic.getDifficulty(), topic.getIsDefault());
 	}
 
-	private record DialogueStart(CandidateTopic topic, AiDialogue.Turn firstTurn, boolean fallback,
+	private record DialogueStart(SessionTopic topic, AiDialogue.Turn firstTurn, boolean fallback,
 			TimingsResponse timings) {
 	}
 }

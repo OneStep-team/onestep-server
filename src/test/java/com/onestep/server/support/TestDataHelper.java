@@ -64,13 +64,25 @@ public class TestDataHelper {
 	}
 
 	public Long insertSession(Long childId, Long topicId) {
+		Long sessionId = insertSession(childId, topicId, "DONE");
+		jdbcClient.sql("UPDATE learning_sessions SET closing_choice = 'VIDEO_LETTER', ended_at = NOW() WHERE session_id = :id")
+				.param("id", sessionId)
+				.update();
+		return sessionId;
+	}
+
+	public Long insertSession(Long childId, Long topicId, String status) {
 		KeyHolder keyHolder = new GeneratedKeyHolder();
 		jdbcClient.sql("""
-						INSERT INTO learning_sessions (child_id, topic_id, status, closing_choice, started_at, ended_at)
-						VALUES (:childId, :topicId, 'DONE', 'VIDEO_LETTER', NOW(), NOW())
+						INSERT INTO learning_sessions (child_id, place_id, topic_id, topic_title, topic_situation,
+						                               npc_emotion, target_skill, status)
+						SELECT :childId, place_id, topic_id, title, situation, npc_emotion, target_skill, :status
+						FROM practice_topics
+						WHERE topic_id = :topicId
 						""")
 				.param("childId", childId)
 				.param("topicId", topicId)
+				.param("status", status)
 				.update(keyHolder);
 		return keyHolder.getKey().longValue();
 	}
