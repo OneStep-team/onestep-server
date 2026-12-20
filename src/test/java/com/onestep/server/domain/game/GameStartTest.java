@@ -43,7 +43,8 @@ class GameStartTest extends IntegrationTest {
 		mockMvc.perform(get("/api/game/places").header(HttpHeaders.AUTHORIZATION, memberToken(memberId)))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.result[0].code").value("PLAYGROUND"))
-				.andExpect(jsonPath("$.result[0].npc.name").value("민수"));
+				.andExpect(jsonPath("$.result[0].npc.name").value("민수"))
+				.andExpect(jsonPath("$.result[0].topics").doesNotExist());
 	}
 
 	@Test
@@ -105,6 +106,25 @@ class GameStartTest extends IntegrationTest {
 	}
 
 	@Test
+	@DisplayName("보호자가 등록한 주제는 AI가 주제를 만들 때 쓰도록 후보로 보낸다")
+	void sendCustomTopics() throws Exception {
+		Long topicId = testData.insertTopic(memberId, "친구 생일 축하하기");
+		testData.deleteTopic(testData.insertTopic(memberId, "지운 주제"));
+		testData.insertTopic(testData.insertMember("other-topic@onestep.com"), "남의 주제");
+		given(aiClient.createDraft(any())).willReturn(generatedDraft("케이크를 떨어뜨린 날", "SAD"));
+
+		mockMvc.perform(post("/api/game/sessions").header(HttpHeaders.AUTHORIZATION, memberToken(memberId))
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"childId\": %d, \"placeId\": 2}".formatted(childId)))
+				.andExpect(status().isCreated());
+
+		ArgumentCaptor<AiDialogue.DraftRequest> captor = ArgumentCaptor.forClass(AiDialogue.DraftRequest.class);
+		then(aiClient).should().createDraft(captor.capture());
+		assertThat(captor.getValue().candidateTopics()).filteredOn(topic -> !topic.isDefault())
+				.extracting(AiDialogue.TopicCandidate::topicId).containsExactly(topicId);
+	}
+
+	@Test
 	@DisplayName("AI가 만든 주제의 감정이 잘못됐으면 장소 기본 콘텐츠로 시작한다")
 	void startWithInvalidGeneratedTopic() throws Exception {
 		given(aiClient.createDraft(any())).willReturn(generatedDraft("모래성이 무너진 날", "LONELY"));
@@ -118,67 +138,6 @@ class GameStartTest extends IntegrationTest {
 	}
 
 	@Test
-	@DisplayName("장소별로 연습할 주제와 NPC 감정을 보여주고, 내 주제가 먼저 나온다")
-	void placeTopics() throws Exception {
-		Long topicId = testData.insertTopic(memberId, "친구 생일 축하하기");
-		testData.deleteTopic(testData.insertTopic(memberId, "지운 주제"));
-		testData.insertTopic(testData.insertMember("other-topic@onestep.com"), "남의 주제");
-
-		mockMvc.perform(get("/api/game/places").header(HttpHeaders.AUTHORIZATION, memberToken(memberId)))
-				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.result[0].topics.length()").value(5))
-				.andExpect(jsonPath("$.result[1].topics.length()").value(6))
-				.andExpect(jsonPath("$.result[1].topics[0].topicId").value(topicId))
-				.andExpect(jsonPath("$.result[1].topics[0].npcEmotion").value("HAPPY"))
-				.andExpect(jsonPath("$.result[1].topics[0].isDefault").value(false));
-	}
-
-	@Test
-	@DisplayName("연습한 주제는 목록에서 뒤로 간다")
-	void practicedTopicLast() throws Exception {
-		Long topicId = testData.insertTopic(memberId, "친구 생일 축하하기");
-		testData.insertSession(childId, topicId);
-
-		mockMvc.perform(get("/api/game/places").header(HttpHeaders.AUTHORIZATION, memberToken(memberId)))
-				.andExpect(jsonPath("$.result[1].topics[0].isDefault").value(true))
-				.andExpect(jsonPath("$.result[1].topics[5].topicId").value(topicId));
-	}
-
-	@Test
-	@DisplayName("아이가 고른 주제로 대화를 시작한다")
-	void startWithTopic() throws Exception {
-		Long topicId = testData.insertTopic(memberId, "친구 생일 축하하기");
-		given(aiClient.createDraft(any())).willReturn(new AiDialogue.DraftResponse(
-				null, topicId, "친구 생일 축하하기", null, "HAPPY", "감정 공감", firstTurn(), false, null, "요약"));
-
-		mockMvc.perform(post("/api/game/sessions").header(HttpHeaders.AUTHORIZATION, memberToken(memberId))
-						.contentType(MediaType.APPLICATION_JSON)
-						.content("{\"childId\": %d, \"placeId\": 2, \"topicId\": %d}".formatted(childId, topicId)))
-				.andExpect(status().isCreated())
-				.andExpect(jsonPath("$.result.topicTitle").value("친구 생일 축하하기"))
-				.andExpect(jsonPath("$.result.topicEmotion").value("HAPPY"));
-
-		ArgumentCaptor<AiDialogue.DraftRequest> captor = ArgumentCaptor.forClass(AiDialogue.DraftRequest.class);
-		then(aiClient).should().createDraft(captor.capture());
-		assertThat(captor.getValue().topic().topicId()).isEqualTo(topicId);
-		assertThat(captor.getValue().generateTopic()).isFalse();
-	}
-
-	@Test
-	@DisplayName("다른 보호자의 주제나 다른 장소의 주제로는 시작할 수 없다")
-	void startWithInvalidTopic() throws Exception {
-		Long otherTopicId = testData.insertTopic(testData.insertMember("other-topic@onestep.com"), "남의 주제");
-		Long otherPlaceTopicId = 1L;
-
-		for (Long topicId : List.of(otherTopicId, otherPlaceTopicId)) {
-			mockMvc.perform(post("/api/game/sessions").header(HttpHeaders.AUTHORIZATION, memberToken(memberId))
-							.contentType(MediaType.APPLICATION_JSON)
-							.content("{\"childId\": %d, \"placeId\": 2, \"topicId\": %d}".formatted(childId, topicId)))
-					.andExpect(status().isNotFound());
-		}
-	}
-
-	@Test
 	@DisplayName("AI가 기본 콘텐츠로 대신하면 주제도 기본 콘텐츠에 맞춘다")
 	void aiFallback() throws Exception {
 		given(aiClient.createDraft(any())).willReturn(new AiDialogue.DraftResponse(
@@ -186,7 +145,7 @@ class GameStartTest extends IntegrationTest {
 
 		mockMvc.perform(post("/api/game/sessions").header(HttpHeaders.AUTHORIZATION, memberToken(memberId))
 						.contentType(MediaType.APPLICATION_JSON)
-						.content("{\"childId\": %d, \"placeId\": 1, \"topicId\": 3}".formatted(childId)))
+						.content("{\"childId\": %d, \"placeId\": 1}".formatted(childId)))
 				.andExpect(status().isCreated())
 				.andExpect(jsonPath("$.result.topicTitle").value("그네를 높이 탄 날"))
 				.andExpect(jsonPath("$.result.isFallback").value(true));

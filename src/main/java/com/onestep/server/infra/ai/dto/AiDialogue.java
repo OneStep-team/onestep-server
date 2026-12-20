@@ -76,7 +76,6 @@ public final class AiDialogue {
 			String placeCode,
 			String npcName,
 			String npcPersonality,
-			TopicCandidate topic,
 			boolean generateTopic,
 			List<TopicCandidate> candidateTopics,
 			List<RecentTopic> recentTopics,

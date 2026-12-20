@@ -10,7 +10,6 @@ import com.onestep.server.domain.game.mapper.GameMapper;
 import com.onestep.server.domain.game.model.CandidateTopic;
 import com.onestep.server.domain.game.model.ChatTurn;
 import com.onestep.server.domain.game.model.DefaultContent;
-import com.onestep.server.domain.game.model.GameTopic;
 import com.onestep.server.domain.game.model.LearningSession;
 import com.onestep.server.domain.game.model.PlaceContext;
 import com.onestep.server.domain.game.model.SessionRow;
@@ -23,8 +22,6 @@ import com.onestep.server.infra.ai.AiCallException;
 import com.onestep.server.infra.ai.AiClient;
 import com.onestep.server.infra.ai.dto.AiDialogue;
 import java.util.List;
-import java.util.Map;
-import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -41,11 +38,9 @@ public class GameSessionService {
 	private final JsonConverter jsonConverter;
 	private final TransactionTemplate transactionTemplate;
 
-	public List<GamePlaceResponse> getPlaces(Long memberId) {
-		Map<Long, List<GameTopic>> topics = gameMapper.findTopics(memberId).stream()
-				.collect(Collectors.groupingBy(GameTopic::getPlaceId));
+	public List<GamePlaceResponse> getPlaces() {
 		return gameMapper.findPlaces().stream()
-				.map(place -> GamePlaceResponse.of(place, topics.getOrDefault(place.getPlaceId(), List.of())))
+				.map(GamePlaceResponse::from)
 				.toList();
 	}
 
@@ -59,7 +54,6 @@ public class GameSessionService {
 		if (candidates.isEmpty()) {
 			throw new BusinessException(CommonErrorCode.NOT_FOUND);
 		}
-		CandidateTopic chosen = request.topicId() == null ? null : findTopic(candidates, request.topicId());
 
 		LearningSession session = LearningSession.builder()
 				.childId(child.getChildId())
@@ -67,7 +61,7 @@ public class GameSessionService {
 				.build();
 		gameMapper.insertSession(session);
 
-		DialogueStart start = startDialogue(session.getSessionId(), child, place, candidates, chosen);
+		DialogueStart start = startDialogue(session.getSessionId(), child, place, candidates);
 
 		transactionTemplate.executeWithoutResult(status -> {
 			gameMapper.updateSessionStart(session.getSessionId(), start.topic(), start.fallback());
@@ -93,15 +87,14 @@ public class GameSessionService {
 	}
 
 	private DialogueStart startDialogue(Long sessionId, ChildProfile child, PlaceContext place,
-			List<CandidateTopic> candidates, CandidateTopic chosen) {
+			List<CandidateTopic> candidates) {
 		try {
 			AiDialogue.DraftResponse draft = aiClient.createDraft(new AiDialogue.DraftRequest(
 					sessionId,
 					place.getCode(),
 					place.getNpcName(),
 					place.getNpcPersonality(),
-					chosen == null ? null : toCandidate(chosen, place.getCode()),
-					chosen == null,
+					true,
 					candidates.stream().map(topic -> toCandidate(topic, place.getCode())).toList(),
 					aiContextFactory.recentTopics(child.getChildId()),
 					aiContextFactory.childProfile(child.getChildId(), child.getNickname(), child.getBirthDate(),
@@ -112,7 +105,7 @@ public class GameSessionService {
 				throw new AiCallException();
 			}
 			SessionTopic topic = draft.isFallback() ? defaultTopic(place, candidates)
-					: chosen != null ? SessionTopic.from(chosen) : selectedTopic(candidates, draft);
+					: selectedTopic(candidates, draft);
 			return new DialogueStart(topic, draft.firstTurn(), draft.isFallback(),
 					TimingsResponse.of(draft.recommendedTimings(), child.getCommLevel()));
 		} catch (AiCallException e) {
@@ -145,13 +138,6 @@ public class GameSessionService {
 			throw new AiCallException();
 		}
 		return topic;
-	}
-
-	private static CandidateTopic findTopic(List<CandidateTopic> candidates, Long topicId) {
-		return candidates.stream()
-				.filter(candidate -> candidate.getTopicId().equals(topicId))
-				.findFirst()
-				.orElseThrow(() -> new BusinessException(CommonErrorCode.NOT_FOUND));
 	}
 
 	private static AiDialogue.TopicCandidate toCandidate(CandidateTopic topic, String placeCode) {
