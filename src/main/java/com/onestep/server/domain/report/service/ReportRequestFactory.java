@@ -4,6 +4,7 @@ import com.onestep.server.domain.game.mapper.GameMapper;
 import com.onestep.server.domain.game.model.AnswerRow;
 import com.onestep.server.domain.game.model.ChatTurn;
 import com.onestep.server.domain.game.model.SessionRow;
+import com.onestep.server.domain.game.model.VideoLetterAttempt;
 import com.onestep.server.domain.game.service.AiContextFactory;
 import com.onestep.server.domain.game.service.ChatTurnConverter;
 import com.onestep.server.infra.ai.dto.AiDialogue;
@@ -31,9 +32,11 @@ public class ReportRequestFactory {
 		List<AiReport.ChatTurn> chatTurns = gameMapper.findTurns(session.getSessionId()).stream()
 				.map(turn -> toChatTurn(turn, answers))
 				.toList();
+		List<AiReport.VideoLetterAttempt> videoAttempts = gameMapper.findAttempts(session.getSessionId()).stream()
+				.map(ReportRequestFactory::toVideoLetterAttempt)
+				.toList();
 		List<AiReport.SafetyAlert> alerts = gameMapper.findAlerts(session.getSessionId()).stream()
-				.map(alert -> new AiReport.SafetyAlert(alert.getSource(), alert.getCategory(),
-						alert.getCreatedAt().toString()))
+				.map(alert -> new AiReport.SafetyAlert(alert.getSource(), alert.getCategory(), null))
 				.toList();
 		LocalDateTime endedAt = session.getEndedAt() != null ? session.getEndedAt() : LocalDateTime.now(clock);
 
@@ -53,10 +56,25 @@ public class ReportRequestFactory {
 				aiContextFactory.childProfile(session.getChildId(), session.getChildNickname(), session.getBirthDate(),
 						session.getCommLevel(), session.getInterests()),
 				chatTurns,
-				List.of(),
+				videoAttempts,
 				alerts,
-				null,
 				aiContextFactory.ragDocuments(session.getPlaceId()));
+	}
+
+	private static AiReport.VideoLetterAttempt toVideoLetterAttempt(VideoLetterAttempt attempt) {
+		return new AiReport.VideoLetterAttempt(
+				attempt.getAttemptNo(),
+				Boolean.TRUE.equals(attempt.getIsGuided()),
+				attempt.getTargetEmotion(),
+				attempt.getDetectedEmotion(),
+				attempt.getConfidence(),
+				attempt.getEyeContactRatio(),
+				attempt.getSpeechText(),
+				attempt.getIsExpressionOk(),
+				attempt.getIsSpeechOk(),
+				Boolean.TRUE.equals(attempt.getIsSuccess()),
+				attempt.getExceptionType(),
+				Boolean.TRUE.equals(attempt.getIsBlocked()));
 	}
 
 	private AiReport.ChatTurn toChatTurn(ChatTurn turn, List<AnswerRow> answers) {

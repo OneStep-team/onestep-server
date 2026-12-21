@@ -93,7 +93,14 @@ public class GameAnswerService {
 		}
 
 		transactionTemplate.executeWithoutResult(status -> {
-			gameMapper.insertAnswer(answer(turn, attemptNo, choice.text(), true, false, false,
+			gameMapper.lockSession(session.getSessionId());
+			SessionRow latest = gameMapper.findSession(session.getSessionId());
+			if (latest == null || !STATUS_CHAT.equals(latest.getStatus())
+					|| gameMapper.findTurn(session.getSessionId(), turn.getTurnNo() + 1) != null) {
+				throw new BusinessException(GameErrorCode.INVALID_STATUS);
+			}
+			int finalAttemptNo = gameMapper.countAnswers(turn.getTurnId()) + 1;
+			gameMapper.insertAnswer(answer(turn, finalAttemptNo, choice.text(), true, false, false,
 					request.responseLatencyMs()));
 			gameMapper.insertTurn(chatTurnConverter.toChatTurn(session.getSessionId(), nextTurn));
 		});
@@ -106,8 +113,9 @@ public class GameAnswerService {
 		String reaction;
 		boolean highlight;
 		if (session.getIsFallback()) {
-			reaction = choice.npcReaction();
 			highlight = attemptNo >= 2;
+			boolean useTurnHint = (unknown || highlight) && turn.getHint() != null && !turn.getHint().isBlank();
+			reaction = useTurnHint ? turn.getHint() : choice.npcReaction();
 		} else {
 			AiDialogue.RefineResponse response = aiClient.refine(session.getSessionId(),
 					new AiDialogue.RefineRequest(turn.getTurnNo(), choice.index(), choice.text(), unknown, attemptNo,
@@ -124,8 +132,17 @@ public class GameAnswerService {
 			highlight = response.highlightCorrectChoice();
 		}
 
-		gameMapper.insertAnswer(answer(turn, attemptNo, choice.text(), unknown ? null : false, unknown, false,
-				request.responseLatencyMs()));
+		transactionTemplate.executeWithoutResult(status -> {
+			gameMapper.lockSession(session.getSessionId());
+			SessionRow latest = gameMapper.findSession(session.getSessionId());
+			if (latest == null || !STATUS_CHAT.equals(latest.getStatus())
+					|| gameMapper.findTurn(session.getSessionId(), turn.getTurnNo() + 1) != null) {
+				throw new BusinessException(GameErrorCode.INVALID_STATUS);
+			}
+			int finalAttemptNo = gameMapper.countAnswers(turn.getTurnId()) + 1;
+			gameMapper.insertAnswer(answer(turn, finalAttemptNo, choice.text(), unknown ? null : false, unknown, false,
+					request.responseLatencyMs()));
+		});
 		return GameAnswerResponse.retry(unknown ? AnswerResult.UNKNOWN : AnswerResult.RETRY, reaction,
 				highlight ? correctChoiceIndex : null);
 	}
@@ -133,7 +150,9 @@ public class GameAnswerService {
 	private void saveBlocked(Long sessionId, ChatTurn turn, int attemptNo, String text, Integer responseLatencyMs,
 			String alertCategory) {
 		transactionTemplate.executeWithoutResult(status -> {
-			gameMapper.insertAnswer(answer(turn, attemptNo, text, null, false, true, responseLatencyMs));
+			gameMapper.lockSession(sessionId);
+			int finalAttemptNo = gameMapper.countAnswers(turn.getTurnId()) + 1;
+			gameMapper.insertAnswer(answer(turn, finalAttemptNo, text, null, false, true, responseLatencyMs));
 			if (alertCategory != null && ALERT_CATEGORIES.contains(alertCategory)) {
 				gameMapper.insertAlert(sessionId, SOURCE_SHORT_CHAT, alertCategory);
 			}

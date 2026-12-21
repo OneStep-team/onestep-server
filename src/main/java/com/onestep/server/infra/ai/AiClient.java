@@ -15,6 +15,7 @@ import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.InvalidMediaTypeException;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
@@ -29,15 +30,19 @@ import org.springframework.web.client.RestClientResponseException;
 public class AiClient {
 
 	private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(3);
+	private static final String INTERNAL_API_KEY_HEADER = "X-AI-INTERNAL-KEY";
+	private static final MediaType DEFAULT_AUDIO_MEDIA_TYPE = MediaType.parseMediaType("audio/webm");
 
 	private final RestClient restClient;
 	private final RestClient videoLetterRestClient;
 	private final RestClient reportRestClient;
 
 	public AiClient(AiProperties properties) {
-		this.restClient = createRestClient(properties.baseUrl(), properties.timeout());
-		this.videoLetterRestClient = createRestClient(properties.baseUrl(), properties.videoLetterTimeout());
-		this.reportRestClient = createRestClient(properties.baseUrl(), properties.reportTimeout());
+		this.restClient = createRestClient(properties.baseUrl(), properties.timeout(), properties.internalApiKey());
+		this.videoLetterRestClient = createRestClient(properties.baseUrl(), properties.videoLetterTimeout(),
+				properties.internalApiKey());
+		this.reportRestClient = createRestClient(properties.baseUrl(), properties.reportTimeout(),
+				properties.internalApiKey());
 	}
 
 	public AiHealth health() {
@@ -123,7 +128,7 @@ public class AiClient {
 		HttpHeaders metadataHeaders = new HttpHeaders();
 		metadataHeaders.setContentType(MediaType.APPLICATION_JSON);
 		HttpHeaders audioHeaders = new HttpHeaders();
-		audioHeaders.setContentType(MediaType.parseMediaType(contentType));
+		audioHeaders.setContentType(parseAudioMediaType(contentType));
 		ByteArrayResource audioResource = new ByteArrayResource(audio) {
 			@Override
 			public String getFilename() {
@@ -170,16 +175,31 @@ public class AiClient {
 		}
 	}
 
-	private static RestClient createRestClient(String baseUrl, Duration readTimeout) {
+	private static MediaType parseAudioMediaType(String contentType) {
+		if (contentType == null || contentType.isBlank()) {
+			return DEFAULT_AUDIO_MEDIA_TYPE;
+		}
+		try {
+			return MediaType.parseMediaType(contentType);
+		} catch (InvalidMediaTypeException e) {
+			log.warn("잘못된 오디오 Content-Type, 기본값 사용: {}", contentType);
+			return DEFAULT_AUDIO_MEDIA_TYPE;
+		}
+	}
+
+	private static RestClient createRestClient(String baseUrl, Duration readTimeout, String internalApiKey) {
 		HttpClient httpClient = HttpClient.newBuilder()
 				.version(HttpClient.Version.HTTP_1_1)
 				.connectTimeout(CONNECT_TIMEOUT)
 				.build();
 		JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(httpClient);
 		requestFactory.setReadTimeout(readTimeout);
-		return RestClient.builder()
+		RestClient.Builder builder = RestClient.builder()
 				.baseUrl(baseUrl)
-				.requestFactory(requestFactory)
-				.build();
+				.requestFactory(requestFactory);
+		if (internalApiKey != null && !internalApiKey.isBlank()) {
+			builder.defaultHeader(INTERNAL_API_KEY_HEADER, internalApiKey.trim());
+		}
+		return builder.build();
 	}
 }

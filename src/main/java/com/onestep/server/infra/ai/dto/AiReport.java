@@ -24,7 +24,22 @@ public final class AiReport {
 	public record ChatTurn(int turnNo, String turnRole, String npcLine, String hint, List<ChatAnswer> answers) {
 	}
 
-	public record SafetyAlert(String source, String category, String createdAt) {
+	public record VideoLetterAttempt(
+			int attemptNo,
+			@JsonProperty("isGuided") boolean isGuided,
+			String targetEmotion,
+			String detectedEmotion,
+			Double confidence,
+			Double eyeContactRatio,
+			String speechText,
+			@JsonProperty("isExpressionOk") Boolean isExpressionOk,
+			@JsonProperty("isSpeechOk") Boolean isSpeechOk,
+			@JsonProperty("isSuccess") boolean isSuccess,
+			String exceptionType,
+			@JsonProperty("isBlocked") boolean isBlocked) {
+	}
+
+	public record SafetyAlert(String source, String category, String detectedText) {
 	}
 
 	public record Request(
@@ -42,9 +57,8 @@ public final class AiReport {
 			Long durationSeconds,
 			AiDialogue.ChildProfile childProfile,
 			List<ChatTurn> chatTurns,
-			List<Object> videoLetterAttempts,
+			List<VideoLetterAttempt> videoLetterAttempts,
 			List<SafetyAlert> safetyAlerts,
-			Object previousBaseline,
 			List<AiDialogue.RagDocument> ragDocuments) {
 	}
 

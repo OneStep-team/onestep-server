@@ -132,6 +132,30 @@ class GameAnswerTest extends IntegrationTest {
 	}
 
 	@Test
+	@DisplayName("기본 콘텐츠 세션은 1차 오답에 부드러운 말 힌트만 주고 2차 오답부터 직접 힌트와 정답 강조를 준다")
+	void fallbackTwoStageHints() throws Exception {
+		given(aiClient.createDraft(any())).willThrow(new AiCallException());
+		startRequest();
+		Long sessionId = latestSessionId();
+
+		answer(sessionId, "{\"turnNo\": 1, \"choiceIndex\": 2}")
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.result.result").value("RETRY"))
+				.andExpect(jsonPath("$.result.npcReaction").value("나는 울고 있지 않아~ 내 눈이랑 입 모양을 한 번 더 자세히 살펴볼래?"))
+				.andExpect(jsonPath("$.result.highlightCorrectChoice").value(false))
+				.andExpect(jsonPath("$.result.correctChoiceIndex").doesNotExist());
+
+		answer(sessionId, "{\"turnNo\": 1, \"choiceIndex\": 2}")
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.result.result").value("RETRY"))
+				.andExpect(jsonPath("$.result.npcReaction").value("내 입이 활짝 웃고 있어! 어떤 기분일까?"))
+				.andExpect(jsonPath("$.result.highlightCorrectChoice").value(true))
+				.andExpect(jsonPath("$.result.correctChoiceIndex").value(1));
+
+		verify(aiClient, never()).refine(anyLong(), any());
+	}
+
+	@Test
 	@DisplayName("위험한 자유 발화는 막고 보호자 알림을 남긴다")
 	void blocked() throws Exception {
 		Long sessionId = startSession();

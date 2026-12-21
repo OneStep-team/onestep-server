@@ -118,6 +118,31 @@ class ReportGenerateTest extends IntegrationTest {
 	}
 
 	@Test
+	@DisplayName("DB에 저장된 영상편지 시도 기록을 AI 리포트 요청에 담아 보낸다")
+	void sendVideoLetterAttempts() {
+		testData.insertReport(sessionId, "GENERATING");
+		testData.jdbc().sql("""
+						INSERT INTO video_letter_attempts (session_id, attempt_no, is_guided, target_emotion,
+						    detected_emotion, confidence, eye_contact_ratio, speech_text,
+						    is_expression_ok, is_speech_ok, is_success, is_blocked)
+						VALUES (:id, 1, FALSE, 'HAPPY', 'HAPPY', 0.850, 72.50, '생일 축하해',
+						    TRUE, TRUE, TRUE, FALSE)
+						""")
+				.param("id", sessionId).update();
+		given(aiClient.generateReport(any())).willThrow(new AiCallException());
+
+		reportGenerator.generate(sessionId);
+
+		ArgumentCaptor<AiReport.Request> captor = ArgumentCaptor.forClass(AiReport.Request.class);
+		then(aiClient).should().generateReport(captor.capture());
+		List<AiReport.VideoLetterAttempt> attempts = captor.getValue().videoLetterAttempts();
+		assertThat(attempts).hasSize(1);
+		assertThat(attempts.getFirst().attemptNo()).isEqualTo(1);
+		assertThat(attempts.getFirst().speechText()).isEqualTo("생일 축하해");
+		assertThat(attempts.getFirst().isSuccess()).isTrue();
+	}
+
+	@Test
 	@DisplayName("AI 서버가 실패하면 리포트를 FAILED로 둔다")
 	void generateFailed() {
 		Long reportId = testData.insertReport(sessionId, "GENERATING");

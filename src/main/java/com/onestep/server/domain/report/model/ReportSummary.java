@@ -11,6 +11,15 @@ public class ReportSummary {
 	private Long reportId;
 	private Long sessionId;
 	private String topicTitle;
+	private String placeName;
+	private String placeCode;
+	private String npcEmotion;
+	private String targetSkill;
 	private String status;
+	private String reviewStatus;
+	private Boolean hasAlert;
+	private Double firstTryAccuracy;
+	private Double avgEyeContactRatio;
+	private Integer durationSeconds;
 	private LocalDateTime createdAt;
 }

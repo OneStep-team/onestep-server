@@ -2,31 +2,84 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.onestep.server.domain.report.mapper.ReportMapper">
 
-    <select id="findByMemberId" resultType="com.onestep.server.domain.report.model.ReportSummary">
+    <sql id="reportSummaryColumns">
         SELECT r.report_id,
                r.session_id,
                s.topic_title,
+               p.name                                                                 AS place_name,
+               p.code                                                                 AS place_code,
+               s.npc_emotion,
+               s.target_skill,
                r.status,
+               r.review_status,
+               EXISTS (SELECT 1 FROM guardian_alerts a WHERE a.session_id = s.session_id) AS has_alert,
+               (SELECT ROUND(
+                               SUM(CASE
+                                       WHEN EXISTS (SELECT 1
+                                                    FROM chat_answers ca
+                                                    WHERE ca.turn_id = ct.turn_id
+                                                      AND ca.attempt_no = 1
+                                                      AND ca.is_correct = 1) THEN 1
+                                       ELSE 0 END) * 100.0 / NULLIF(COUNT(*), 0), 1)
+                FROM chat_turns ct
+                WHERE ct.session_id = s.session_id
+                  AND ct.turn_role &lt;&gt; 'CLOSING')                               AS first_try_accuracy,
+               (SELECT ROUND(AVG(va.eye_contact_ratio), 1)
+                FROM video_letter_attempts va
+                WHERE va.session_id = s.session_id
+                  AND va.eye_contact_ratio IS NOT NULL
+                  AND (va.exception_type IS NULL OR va.exception_type &lt;&gt; 'NO_FACE')) AS avg_eye_contact_ratio,
+               CASE
+                   WHEN s.ended_at IS NOT NULL THEN TIMESTAMPDIFF(SECOND, s.started_at, s.ended_at)
+                   ELSE NULL END                                                      AS duration_seconds,
                r.created_at
         FROM guardian_reports r
                  JOIN learning_sessions s ON s.session_id = r.session_id
+                 JOIN places p ON p.place_id = s.place_id
                  JOIN child_profiles c ON c.child_id = s.child_id
+    </sql>
+
+    <select id="findByMemberId" resultType="com.onestep.server.domain.report.model.ReportSummary">
+        <include refid="reportSummaryColumns"/>
         WHERE c.member_id = #{memberId}
+        ORDER BY r.created_at DESC, r.report_id DESC
+    </select>
+
+    <select id="findByMemberIdInRange" resultType="com.onestep.server.domain.report.model.ReportSummary">
+        <include refid="reportSummaryColumns"/>
+        WHERE c.member_id = #{memberId}
+          AND r.created_at &gt;= #{from}
+          AND r.created_at &lt; #{to}
         ORDER BY r.created_at DESC, r.report_id DESC
     </select>
 
     <select id="findById" resultType="com.onestep.server.domain.report.model.ReportRow">
         SELECT r.report_id,
                r.session_id,
-               c.member_id AS owner_member_id,
+               c.member_id                                                               AS owner_member_id,
+               s.child_id,
                r.status,
                r.summary,
                r.home_mission,
                r.detail,
                s.topic_title,
+               p.name                                                                    AS place_name,
+               p.code                                                                    AS place_code,
+               n.name                                                                    AS npc_name,
+               s.npc_emotion,
+               s.target_skill,
+               CASE
+                   WHEN s.ended_at IS NOT NULL THEN TIMESTAMPDIFF(SECOND, s.started_at, s.ended_at)
+                   ELSE NULL END                                                         AS duration_seconds,
+               r.review_status,
+               r.counselor_review,
+               r.reviewer_name,
+               r.reviewed_at,
                s.started_at
         FROM guardian_reports r
                  JOIN learning_sessions s ON s.session_id = r.session_id
+                 JOIN places p ON p.place_id = s.place_id
+                 LEFT JOIN npcs n ON n.npc_id = p.npc_id
                  JOIN child_profiles c ON c.child_id = s.child_id
         WHERE r.report_id = #{reportId}
     </select>
@@ -43,25 +96,102 @@
         GROUP BY DATE(r.created_at)
     </select>
 
+    <select id="findAttemptsInRange" resultType="com.onestep.server.domain.report.model.PeriodAttemptRow">
+        SELECT va.session_id,
+               va.target_emotion,
+               va.detected_emotion,
+               va.eye_contact_ratio,
+               va.is_success,
+               va.speech_text
+        FROM video_letter_attempts va
+                 JOIN learning_sessions s ON s.session_id = va.session_id
+        WHERE s.child_id = #{childId}
+          AND s.started_at &gt;= #{from}
+          AND s.started_at &lt; #{to}
+          AND (va.exception_type IS NULL OR va.exception_type &lt;&gt; 'NO_FACE')
+        ORDER BY va.created_at ASC, va.attempt_id ASC
+    </select>
+
+    <select id="findAlertsInRange" resultType="com.onestep.server.domain.report.model.PeriodAlertRow">
+        SELECT a.alert_id,
+               a.session_id,
+               s.topic_title,
+               p.name AS place_name,
+               s.npc_emotion,
+               a.source,
+               a.category,
+               a.created_at
+        FROM guardian_alerts a
+                 JOIN learning_sessions s ON s.session_id = a.session_id
+                 JOIN places p ON p.place_id = s.place_id
+        WHERE s.child_id = #{childId}
+          AND a.created_at &gt;= #{from}
+          AND a.created_at &lt; #{to}
+        ORDER BY a.created_at DESC, a.alert_id DESC
+    </select>
+
     <insert id="insertReport">
         INSERT INTO guardian_reports (session_id, status)
         VALUES (#{sessionId}, 'GENERATING')
     </insert>
 
-    <update id="updateStatus">
+    <update id="markRegenerating">
         UPDATE guardian_reports
-        SET status = #{status}
+        SET status = 'GENERATING'
         WHERE report_id = #{reportId}
+          AND status = 'FAILED'
     </update>
 
     <update id="updateDone">
         UPDATE guardian_reports
-        SET status       = 'DONE',
-            summary      = #{summary},
-            home_mission = #{homeMission},
-            detail       = #{detail}
+        SET status           = 'DONE',
+            summary          = #{summary},
+            home_mission     = #{homeMission},
+            detail           = #{detail},
+            review_status    = 'DRAFT',
+            counselor_review = NULL,
+            reviewer_name    = NULL,
+            reviewed_at      = NULL
         WHERE session_id = #{sessionId}
     </update>
+
+    <update id="updateReview">
+        UPDATE guardian_reports
+        SET review_status    = #{reviewStatus},
+            counselor_review = #{counselorReview},
+            reviewer_name    = #{reviewerName},
+            reviewed_at      = #{reviewedAt}
+        WHERE report_id = #{reportId}
+          AND status = 'DONE'
+    </update>
+
+    <select id="findOverallReview" resultType="com.onestep.server.domain.report.model.OverallReviewRow">
+        SELECT child_id,
+               period_key,
+               review_status,
+               assessment,
+               plan,
+               org_name,
+               reviewer_name,
+               reviewed_at,
+               updated_at
+        FROM guardian_overall_reviews
+        WHERE child_id = #{childId}
+          AND period_key = #{periodKey}
+    </select>
+
+    <insert id="upsertOverallReview">
+        INSERT INTO guardian_overall_reviews (child_id, period_key, review_status, assessment, plan,
+                                              org_name, reviewer_name, reviewed_at)
+        VALUES (#{childId}, #{periodKey}, #{reviewStatus}, #{assessment}, #{plan},
+                #{orgName}, #{reviewerName}, #{reviewedAt})
+        ON DUPLICATE KEY UPDATE review_status = VALUES(review_status),
+                                assessment    = VALUES(assessment),
+                                plan          = VALUES(plan),
+                                org_name      = VALUES(org_name),
+                                reviewer_name = VALUES(reviewer_name),
+                                reviewed_at   = VALUES(reviewed_at)
+    </insert>
 
     <update id="updateFailed">
         UPDATE guardian_reports

@@ -119,9 +119,19 @@
                c.interests
         FROM learning_sessions s
                  JOIN child_profiles c ON c.child_id = s.child_id
+                 JOIN members m ON m.member_id = c.member_id
                  JOIN places p ON p.place_id = s.place_id
                  LEFT JOIN npcs n ON n.npc_id = p.npc_id
         WHERE s.session_id = #{sessionId}
+          AND c.deleted_at IS NULL
+          AND m.deleted_at IS NULL
+    </select>
+
+    <select id="lockSession" resultType="long">
+        SELECT session_id
+        FROM learning_sessions
+        WHERE session_id = #{sessionId}
+        FOR UPDATE
     </select>
 
     <insert id="insertTurn" useGeneratedKeys="true" keyProperty="turnId">

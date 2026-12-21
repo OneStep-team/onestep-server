@@ -40,6 +40,8 @@ public interface GameMapper {
 
 	SessionRow findSession(Long sessionId);
 
+	Long lockSession(Long sessionId);
+
 	void insertTurn(ChatTurn turn);
 
 	ChatTurn findTurn(@Param("sessionId") Long sessionId, @Param("turnNo") int turnNo);
