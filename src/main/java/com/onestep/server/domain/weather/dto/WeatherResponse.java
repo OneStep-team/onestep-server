@@ -7,5 +7,6 @@ public record WeatherResponse(
 		WeatherType weatherType,
 		Double temperature,
 		String regionName,
-		@JsonProperty("isDefault") boolean isDefault) {
+		@JsonProperty("isDefault") boolean isDefault,
+		Boolean isDay) {
 }

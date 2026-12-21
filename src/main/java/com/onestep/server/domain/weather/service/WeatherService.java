@@ -1,8 +1,11 @@
 package com.onestep.server.domain.weather.service;
 
+import com.onestep.server.domain.member.mapper.MemberMapper;
 import com.onestep.server.domain.weather.dto.WeatherResponse;
 import com.onestep.server.domain.weather.mapper.WeatherMapper;
 import com.onestep.server.domain.weather.model.Region;
+import com.onestep.server.global.error.BusinessException;
+import com.onestep.server.global.error.CommonErrorCode;
 import com.onestep.server.infra.weather.Weather;
 import com.onestep.server.infra.weather.WeatherCallException;
 import com.onestep.server.infra.weather.WeatherClient;
@@ -25,16 +28,20 @@ public class WeatherService {
 	private static final Weather DEFAULT_WEATHER = new Weather(WeatherType.SUNNY, null);
 
 	private final WeatherMapper weatherMapper;
+	private final MemberMapper memberMapper;
 	private final WeatherClient weatherClient;
 	private final WeatherProperties properties;
 	private final Clock clock;
 	private final Map<String, CachedWeather> cache = new ConcurrentHashMap<>();
 
 	public WeatherResponse getForMember(Long memberId) {
+		if (memberMapper.findActiveById(memberId) == null) {
+			throw new BusinessException(CommonErrorCode.UNAUTHORIZED);
+		}
 		Region region = weatherMapper.findRegionByMemberId(memberId);
 		Weather weather = resolve(region);
 		return new WeatherResponse(weather.type(), weather.temperature(),
-				region != null ? region.getName() : null, weather == DEFAULT_WEATHER);
+				region != null ? region.getName() : null, weather == DEFAULT_WEATHER, weather.isDay());
 	}
 
 	public Weather getForChild(Long childId) {

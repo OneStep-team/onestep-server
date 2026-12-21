@@ -29,6 +29,7 @@ onestep:
     allowed-origins: http://localhost:5173
   ai:
     base-url: http://localhost:8081/api/ai
+    internal-api-key: ${AI_INTERNAL_API_KEY:}
     timeout: 15s
     video-letter-timeout: 30s
     report-timeout: 70s

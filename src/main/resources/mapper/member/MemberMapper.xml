@@ -30,6 +30,14 @@
           AND deleted_at IS NULL
     </select>
 
+    <select id="findActiveByIdForUpdate" resultType="com.onestep.server.domain.member.model.Member">
+        SELECT <include refid="memberColumns"/>
+        FROM members
+        WHERE member_id = #{memberId}
+          AND deleted_at IS NULL
+        FOR UPDATE
+    </select>
+
     <update id="updateInfo">
         UPDATE members
         SET name        = #{name},

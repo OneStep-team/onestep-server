@@ -30,7 +30,7 @@ class AiClientTest {
 		server.start();
 		baseUrl = "http://localhost:" + server.getAddress().getPort() + "/api/ai";
 		aiClient = new AiClient(new AiProperties(baseUrl, Duration.ofSeconds(1), Duration.ofSeconds(1),
-				Duration.ofSeconds(1)));
+				Duration.ofSeconds(1), null));
 	}
 
 	@AfterEach
@@ -65,7 +65,8 @@ class AiClientTest {
 			} catch (InterruptedException e) {
 				Thread.currentThread().interrupt();
 			}
-			respond(exchange, 200, "{\"status\":\"UP\"}");
+			respond(exchange, 200,
+					"{\"status\":\"UP\",\"mockEnabled\":false,\"apiKeyConfigured\":true,\"timeoutSeconds\":10}");
 		});
 
 		assertThatThrownBy(() -> aiClient.health()).isInstanceOf(AiCallException.class);
@@ -75,7 +76,7 @@ class AiClientTest {
 	@DisplayName("코칭 음성은 친구 이름을 보내고 영상편지 제한 시간으로 기다린다")
 	void getCoachingPack() {
 		AiClient client = new AiClient(new AiProperties(baseUrl, Duration.ofMillis(100), Duration.ofSeconds(3),
-				Duration.ofSeconds(1)));
+				Duration.ofSeconds(1), null));
 		AtomicReference<String> query = new AtomicReference<>();
 		server.createContext("/api/ai/video-letter/coaching-pack", exchange -> {
 			query.set(exchange.getRequestURI().getQuery());
@@ -121,6 +122,49 @@ class AiClientTest {
 						"\"isGuided\":false", "\"topicTitle\":\"다 팔린 초코빵\"")
 				.contains("name=\"audio\"", "filename=\"speech.webm\"", "Content-Type: audio/webm;codecs=opus",
 						"webm-bytes");
+	}
+
+	@Test
+	@DisplayName("내부 API 키가 설정되면 X-AI-INTERNAL-KEY 헤더를 보내고 비어 있으면 생략한다")
+	void sendsInternalApiKeyWhenConfigured() {
+		AtomicReference<String> keyHeader = new AtomicReference<>();
+		server.createContext("/api/ai/health", exchange -> {
+			keyHeader.set(exchange.getRequestHeaders().getFirst("X-AI-INTERNAL-KEY"));
+			respond(exchange, 200,
+					"{\"status\":\"UP\",\"mockEnabled\":false,\"apiKeyConfigured\":true,\"timeoutSeconds\":10}");
+		});
+
+		AiClient clientWithKey = new AiClient(new AiProperties(baseUrl, Duration.ofSeconds(1), Duration.ofSeconds(1),
+				Duration.ofSeconds(1), "secret-internal-key"));
+		clientWithKey.health();
+		assertThat(keyHeader.get()).isEqualTo("secret-internal-key");
+
+		aiClient.health();
+		assertThat(keyHeader.get()).isNull();
+	}
+
+	@Test
+	@DisplayName("잘못된 오디오 Content-Type은 기본값 audio/webm으로 대체한다")
+	void fallsBackToDefaultAudioContentTypeWhenMalformed() {
+		AtomicReference<String> requestBody = new AtomicReference<>();
+		server.createContext("/api/ai/video-letter/evaluate-audio", exchange -> {
+			requestBody.set(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
+			respond(exchange, 200, """
+					{"attemptNo":1,"isGuided":false,"targetEmotion":"HAPPY","detectedEmotion":"HAPPY",
+					"speechText":"안녕","isExpressionOk":true,"isSpeechOk":true,"isSuccess":true,
+					"failureReason":"NONE","isBlocked":false,"feedbackAudios":[],"playEndingAnimation":true,
+					"showModelAnswer":false,"evalTier":"RULE","totalWrongCount":0,"isFallback":false}
+					""");
+		});
+		AiVideoLetter.EvaluateRequest metadata = new AiVideoLetter.EvaluateRequest(1L, 1, false, "민수", "PLAYGROUND", 2,
+				"HAPPY", "그네", "그네 타기", "감정 공감", "HAPPY", 0.8, 0.9, 64.0, 74.0, true, null,
+				null, null, "speech.webm", "audio/webm", true, 1000, 2000, null, null, null, Map.of("HAPPY", 0.8));
+
+		AiVideoLetter.EvaluateResponse response = aiClient.evaluateVideoLetterAudio(metadata,
+				"webm-bytes".getBytes(StandardCharsets.UTF_8), "speech.webm", "invalid;;;type");
+
+		assertThat(response.isSuccess()).isTrue();
+		assertThat(requestBody.get()).contains("name=\"audio\"", "Content-Type: audio/webm");
 	}
 
 	private static void respond(HttpExchange exchange, int status, String body) throws IOException {

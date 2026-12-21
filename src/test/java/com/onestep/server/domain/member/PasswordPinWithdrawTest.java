@@ -1,6 +1,7 @@
 package com.onestep.server.domain.member;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -66,14 +67,23 @@ class PasswordPinWithdrawTest extends IntegrationTest {
 	}
 
 	@Test
-	@DisplayName("탈퇴하면 로그인할 수 없다")
+	@DisplayName("탈퇴하면 로그인할 수 없고 기존 토큰으로 보호자·게임 API를 쓸 수 없다")
 	void withdraw() throws Exception {
-		mockMvc.perform(delete("/api/members/me").header(HttpHeaders.AUTHORIZATION, guardianToken(memberId))
+		String oldToken = guardianToken(memberId);
+		mockMvc.perform(delete("/api/members/me").header(HttpHeaders.AUTHORIZATION, oldToken)
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("{\"password\":\"%s\"}".formatted(TestDataHelper.PASSWORD)))
 				.andExpect(status().isOk());
 
 		login(TestDataHelper.PASSWORD).andExpect(status().isUnauthorized());
+		mockMvc.perform(get("/api/topics").header(HttpHeaders.AUTHORIZATION, oldToken))
+				.andExpect(status().isUnauthorized());
+		mockMvc.perform(get("/api/reports").header(HttpHeaders.AUTHORIZATION, oldToken))
+				.andExpect(status().isUnauthorized());
+		mockMvc.perform(get("/api/alerts").header(HttpHeaders.AUTHORIZATION, oldToken))
+				.andExpect(status().isUnauthorized());
+		mockMvc.perform(get("/api/game/weather").header(HttpHeaders.AUTHORIZATION, oldToken))
+				.andExpect(status().isUnauthorized());
 	}
 
 	private ResultActions login(String password) throws Exception {

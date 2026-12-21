@@ -16,6 +16,8 @@ public interface MemberMapper {
 
 	Member findActiveById(Long memberId);
 
+	Member findActiveByIdForUpdate(Long memberId);
+
 	void updateInfo(Member member);
 
 	void updatePassword(@Param("memberId") Long memberId, @Param("password") String password);

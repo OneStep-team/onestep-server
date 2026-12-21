@@ -46,7 +46,10 @@ public class ProfileService {
 
 	@Transactional(noRollbackFor = BusinessException.class)
 	public TokenResponse selectGuardian(Long memberId, String pin) {
-		Member member = getActiveMember(memberId);
+		Member member = memberMapper.findActiveByIdForUpdate(memberId);
+		if (member == null) {
+			throw new BusinessException(CommonErrorCode.UNAUTHORIZED);
+		}
 		LocalDateTime now = LocalDateTime.now(clock).truncatedTo(ChronoUnit.SECONDS);
 		LocalDateTime lockedUntil = member.getPinLockedUntil();
 

@@ -50,8 +50,9 @@ public class TopicController {
 	}
 
 	@PostMapping("/summarize")
-	public ApiResponse<TopicDraftResponse> summarizeTopic(@Valid @RequestBody TopicSummarizeRequest request) {
-		return ApiResponse.ok(topicService.summarizeTopic(request));
+	public ApiResponse<TopicDraftResponse> summarizeTopic(@AuthenticationPrincipal AuthMember authMember,
+			@Valid @RequestBody TopicSummarizeRequest request) {
+		return ApiResponse.ok(topicService.summarizeTopic(authMember.memberId(), request));
 	}
 
 	@PutMapping("/{topicId}")

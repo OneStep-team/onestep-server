@@ -86,17 +86,27 @@ public class GameVideoLetterService {
 				.isBlocked(result.isBlocked())
 				.build();
 
-		transactionTemplate.executeWithoutResult(status -> {
-			if ("READY".equals(session.getStatus())) {
+		VideoLetterProgress updatedProgress = transactionTemplate.execute(status -> {
+			gameMapper.lockSession(sessionId);
+			SessionRow latest = gameMapper.findSession(sessionId);
+			if (latest == null || (!"READY".equals(latest.getStatus()) && !"CALL".equals(latest.getStatus()))) {
+				throw new BusinessException(GameErrorCode.INVALID_STATUS);
+			}
+			VideoLetterProgress latestProgress = new VideoLetterProgress(gameMapper.findAttempts(sessionId));
+			if (latestProgress.isFinished() || latestProgress.nextAttemptNo() != attempt.getAttemptNo()) {
+				throw new BusinessException(GameErrorCode.INVALID_STATUS);
+			}
+			if ("READY".equals(latest.getStatus())) {
 				gameMapper.updateSessionStatus(sessionId, "CALL", null, false);
 			}
 			gameMapper.insertAttempt(attempt);
 			if (result.isBlocked() && result.alertCategory() != null && ALERT_CATEGORIES.contains(result.alertCategory())) {
 				gameMapper.insertAlert(sessionId, "VIDEO_LETTER", result.alertCategory());
 			}
+			return latestProgress.with(attempt);
 		});
 
-		return VideoLetterResponse.of(attempt.getAttemptNo(), result, progress.with(attempt));
+		return VideoLetterResponse.of(attempt.getAttemptNo(), result, updatedProgress);
 	}
 
 	private AiVideoLetter.EvaluateResponse evaluate(SessionRow session, int chanceNo, boolean guided,

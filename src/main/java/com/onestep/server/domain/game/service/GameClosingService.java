@@ -47,6 +47,11 @@ public class GameClosingService {
 
 		if (request.choice() == ClosingChoice.QUIT) {
 			transactionTemplate.executeWithoutResult(status -> {
+				gameMapper.lockSession(sessionId);
+				SessionRow latest = gameMapper.findSession(sessionId);
+				if (latest == null || !"CHAT".equals(latest.getStatus())) {
+					throw new BusinessException(GameErrorCode.INVALID_STATUS);
+				}
 				saveClosingAnswer(closingTurn, answerText);
 				sessionCompleter.complete(sessionId, ClosingChoice.QUIT.name());
 			});
@@ -55,6 +60,11 @@ public class GameClosingService {
 
 		AiVideoLetter.PrepareResponse prepare = prepareVideoLetter(session);
 		transactionTemplate.executeWithoutResult(status -> {
+			gameMapper.lockSession(sessionId);
+			SessionRow latest = gameMapper.findSession(sessionId);
+			if (latest == null || !"CHAT".equals(latest.getStatus())) {
+				throw new BusinessException(GameErrorCode.INVALID_STATUS);
+			}
 			saveClosingAnswer(closingTurn, answerText);
 			gameMapper.updateSessionStatus(sessionId, "READY", ClosingChoice.VIDEO_LETTER.name(), false);
 		});
@@ -62,11 +72,15 @@ public class GameClosingService {
 	}
 
 	public GameClosingResponse finish(Long memberId, Long sessionId) {
-		SessionRow session = sessionReader.getOwnedSession(memberId, sessionId);
-		if (!"READY".equals(session.getStatus()) && !"CALL".equals(session.getStatus())) {
-			throw new BusinessException(GameErrorCode.INVALID_STATUS);
-		}
-		sessionCompleter.complete(sessionId, null);
+		sessionReader.getOwnedSession(memberId, sessionId);
+		transactionTemplate.executeWithoutResult(status -> {
+			gameMapper.lockSession(sessionId);
+			SessionRow latest = gameMapper.findSession(sessionId);
+			if (latest == null || (!"READY".equals(latest.getStatus()) && !"CALL".equals(latest.getStatus()))) {
+				throw new BusinessException(GameErrorCode.INVALID_STATUS);
+			}
+			sessionCompleter.complete(sessionId, null);
+		});
 		return GameClosingResponse.done();
 	}
 

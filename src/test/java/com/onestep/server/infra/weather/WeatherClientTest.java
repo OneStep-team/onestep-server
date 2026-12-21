@@ -43,14 +43,29 @@ class WeatherClientTest {
 		AtomicReference<String> query = new AtomicReference<>();
 		server.createContext("/v1/forecast", exchange -> {
 			query.set(exchange.getRequestURI().getQuery());
-			respond(exchange, 200, "{\"latitude\":36.1,\"current\":{\"time\":\"2026-12-18T12:00\",\"temperature_2m\":3.4,\"weather_code\":61}}");
+			respond(exchange, 200,
+					"{\"latitude\":36.1,\"current\":{\"time\":\"2026-12-18T12:00\",\"temperature_2m\":3.4,\"weather_code\":61,\"is_day\":1}}");
 		});
 
 		Weather weather = weatherClient.fetch(new BigDecimal("36.100000"), new BigDecimal("128.400000"));
 
 		assertThat(weather.type()).isEqualTo(WeatherType.RAINY);
 		assertThat(weather.temperature()).isEqualTo(3.4);
-		assertThat(query.get()).contains("latitude=36.100000", "longitude=128.400000", "current=temperature_2m,weather_code");
+		assertThat(weather.isDay()).isTrue();
+		assertThat(query.get()).contains("latitude=36.100000", "longitude=128.400000",
+				"current=temperature_2m,weather_code,is_day");
+	}
+
+	@Test
+	@DisplayName("is_day가 0이면 밤(false)으로 변환한다")
+	void fetchNight() {
+		server.createContext("/v1/forecast", exchange -> respond(exchange, 200,
+				"{\"latitude\":36.1,\"current\":{\"time\":\"2026-12-18T22:00\",\"temperature_2m\":-1.0,\"weather_code\":0,\"is_day\":0}}"));
+
+		Weather weather = weatherClient.fetch(new BigDecimal("36.100000"), new BigDecimal("128.400000"));
+
+		assertThat(weather.type()).isEqualTo(WeatherType.SUNNY);
+		assertThat(weather.isDay()).isFalse();
 	}
 
 	@Test
