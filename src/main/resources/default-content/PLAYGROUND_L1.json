@@ -5,28 +5,28 @@
     {
       "turnNo": 1,
       "turnRole": "EMOTION",
-      "npcLine": "내 표정이 어때 보여?",
-      "hint": "활짝 웃고 있어!",
+      "npcLine": "안녕, 나 여기 봐! 아까 좋은 일이 있었거든.\n지금 내 표정이 어때 보여?",
+      "hint": "내 입꼬리가 위로 올라가서 활짝 웃고 있어!",
       "choices": [
         {
           "index": 1,
-          "text": "슬퍼",
+          "text": "슬퍼 보여",
           "emoji": "😢",
           "isCorrect": false,
           "isUnknown": false,
           "choiceType": "DISTRACTOR",
           "closingChoice": null,
-          "npcReaction": "울고 있지 않아~ 입을 볼래?"
+          "npcReaction": "나는 울고 있지 않아! 내 눈이랑 입을 다시 한번 볼래?"
         },
         {
           "index": 2,
-          "text": "기뻐",
+          "text": "기뻐 보여",
           "emoji": "😄",
           "isCorrect": true,
           "isUnknown": false,
           "choiceType": "COOPERATIVE",
           "closingChoice": null,
-          "npcReaction": "맞아! 기뻐!"
+          "npcReaction": "맞아! 나 지금 정말 기뻐!"
         },
         {
           "index": 3,
@@ -36,35 +36,35 @@
           "isUnknown": true,
           "choiceType": "HELP_REQUEST",
           "closingChoice": null,
-          "npcReaction": "웃는 입을 보고 골라봐."
+          "npcReaction": "웃는 입 모양을 보고 골라 보자."
         }
       ]
     },
     {
       "turnNo": 2,
       "turnRole": "SITUATION",
-      "npcLine": "그네를 타서 왜 기쁠까?",
-      "hint": "그네를 골라봐!",
+      "npcLine": "맞아, 나 지금 기뻐! 오늘 혼자 그네를 탔거든.\n내가 왜 기쁠까?",
+      "hint": "아까 내가 혼자 탔다고 한 '그네'를 골라 보자!",
       "choices": [
         {
           "index": 1,
-          "text": "배고파서",
+          "text": "배가 고파서",
           "emoji": "🍚",
           "isCorrect": false,
           "isUnknown": false,
           "choiceType": "DISTRACTOR",
           "closingChoice": null,
-          "npcReaction": "밥은 먹었어~ 아까 한 놀이는 뭐지?"
+          "npcReaction": "밥은 이미 먹었어! 아까 한 놀이가 뭐였지?"
         },
         {
           "index": 2,
-          "text": "그네 타서",
+          "text": "혼자 그네를 타서",
           "emoji": "🛝",
           "isCorrect": true,
           "isUnknown": false,
           "choiceType": "COOPERATIVE",
           "closingChoice": null,
-          "npcReaction": "응! 그네 타서 신났어!"
+          "npcReaction": "응! 혼자 그네를 타서 정말 신났어!"
         },
         {
           "index": 3,
@@ -74,35 +74,35 @@
           "isUnknown": true,
           "choiceType": "HELP_REQUEST",
           "closingChoice": null,
-          "npcReaction": "내가 그네를 탔다고 했어!"
+          "npcReaction": "내가 방금 혼자 그네를 탔다고 했어!"
         }
       ]
     },
     {
       "turnNo": 3,
       "turnRole": "REACTION",
-      "npcLine": "기쁜 나한테 뭐라고 말해줄래?",
-      "hint": "멋지다고 말해봐!",
+      "npcLine": "그네를 잘 타서 정말 신났어!\n나한테 뭐라고 말해 줄래?",
+      "hint": "기쁜 친구한테 멋지다고 말해 보자!",
       "choices": [
         {
           "index": 1,
-          "text": "멋지다!",
+          "text": "우와, 정말 멋지다!",
           "emoji": "👏",
           "isCorrect": true,
           "isUnknown": false,
           "choiceType": "COOPERATIVE",
           "closingChoice": null,
-          "npcReaction": "고마워! 기분이 더 좋아!"
+          "npcReaction": "고마워! 덕분에 기분이 더 좋아졌어!"
         },
         {
           "index": 2,
-          "text": "집에 갈래",
+          "text": "나는 집에 갈래",
           "emoji": "🏠",
           "isCorrect": false,
           "isUnknown": false,
           "choiceType": "POLITE_REFUSAL",
           "closingChoice": null,
-          "npcReaction": "조금만 더 같이 이야기하자~"
+          "npcReaction": "조금만 더 같이 이야기하고 가자!"
         },
         {
           "index": 3,
@@ -112,14 +112,14 @@
           "isUnknown": true,
           "choiceType": "HELP_REQUEST",
           "closingChoice": null,
-          "npcReaction": "기쁜 친구에게 멋지다고 해볼까?"
+          "npcReaction": "기쁜 친구에게 멋지다고 해 볼까?"
         }
       ]
     },
     {
       "turnNo": 4,
       "turnRole": "CLOSING",
-      "npcLine": "우리 얼굴 보면서 같이 해볼까?",
+      "npcLine": "이야기해 줘서 고마워!\n이제 영상편지로 얼굴 보며 인사해 볼까?",
       "hint": null,
       "choices": [
         {

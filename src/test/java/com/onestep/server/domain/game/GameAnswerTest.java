@@ -142,14 +142,14 @@ class GameAnswerTest extends IntegrationTest {
 		Long easy = latestSessionId();
 		answer(easy, "{\"turnNo\": 1, \"choiceIndex\": %d}".formatted(correctIndex(easy)))
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.result.nextTurn.npcLine").value("그네를 타서 왜 기쁠까?"));
+				.andExpect(jsonPath("$.result.nextTurn.npcLine").value("맞아, 나 지금 기뻐! 오늘 혼자 그네를 탔거든.\n내가 왜 기쁠까?"));
 
 		testData.jdbc().sql("UPDATE child_profiles SET comm_level = 3 WHERE child_id = :id").param("id", childId).update();
 		startRequest();
 		Long hard = latestSessionId();
 		answer(hard, "{\"turnNo\": 1, \"choiceIndex\": %d}".formatted(correctIndex(hard)))
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.result.nextTurn.npcLine").value("처음으로 혼자 그네를 높이 타서 뿌듯한데 내가 왜 이렇게 기쁠까?"));
+				.andExpect(jsonPath("$.result.nextTurn.npcLine").value("맞아, 나 정말 뿌듯해! 사실 어제까지만 해도 무서워서 못 탔는데, 오늘 처음으로 혼자서 그네를 높이 탔거든.\n내가 왜 이렇게 기분이 좋을까?"));
 	}
 
 	private int correctIndex(Long sessionId) {
