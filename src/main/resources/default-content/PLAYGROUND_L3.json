@@ -1,0 +1,148 @@
+{
+  "placeCode": "PLAYGROUND",
+  "topicEmotion": "HAPPY",
+  "turns": [
+    {
+      "turnNo": 1,
+      "turnRole": "EMOTION",
+      "npcLine": "오늘 놀이터에서 혼자 그네를 타서 신이 났는데 내 표정이 어때 보여?",
+      "hint": "웃는 입 모양과 반짝이는 눈을 보고 어떤 기분인지 골라 보자!",
+      "choices": [
+        {
+          "index": 1,
+          "text": "조금 슬픈 일이 있어 보여",
+          "emoji": "😢",
+          "isCorrect": false,
+          "isUnknown": false,
+          "choiceType": "DISTRACTOR",
+          "closingChoice": null,
+          "npcReaction": "지금은 슬픈 게 아니야. 내 눈이랑 입을 다시 봐 줄래?"
+        },
+        {
+          "index": 2,
+          "text": "오늘 기분이 정말 좋아 보여",
+          "emoji": "😄",
+          "isCorrect": true,
+          "isUnknown": false,
+          "choiceType": "COOPERATIVE",
+          "closingChoice": null,
+          "npcReaction": "맞아! 혼자 그네를 높이 타서 정말 뿌듯하고 기뻐!"
+        },
+        {
+          "index": 3,
+          "text": "잘 모르겠어",
+          "emoji": "🤔",
+          "isCorrect": false,
+          "isUnknown": true,
+          "choiceType": "HELP_REQUEST",
+          "closingChoice": null,
+          "npcReaction": "천천히 내 웃는 얼굴을 보면서 좋은 기분을 찾아보자!"
+        }
+      ]
+    },
+    {
+      "turnNo": 2,
+      "turnRole": "SITUATION",
+      "npcLine": "처음으로 혼자 그네를 높이 타서 뿌듯한데 내가 왜 이렇게 기쁠까?",
+      "hint": "방금 놀이터에서 내가 혼자 처음 해낸 일이 무엇인지 떠올려 보자!",
+      "choices": [
+        {
+          "index": 1,
+          "text": "혼자서 그네를 높이 탔기 때문이야",
+          "emoji": "🛝",
+          "isCorrect": true,
+          "isUnknown": false,
+          "choiceType": "COOPERATIVE",
+          "closingChoice": null,
+          "npcReaction": "응! 처음 해낸 일이라서 마음이 아주 뿌듯하고 기뻐!"
+        },
+        {
+          "index": 2,
+          "text": "배가 고파서 밥 먹고 싶기 때문이야",
+          "emoji": "🍚",
+          "isCorrect": false,
+          "isUnknown": false,
+          "choiceType": "DISTRACTOR",
+          "closingChoice": null,
+          "npcReaction": "밥은 이미 든든하게 먹고 나와서 놀이터에서 해낸 놀이를 생각해 보자!"
+        },
+        {
+          "index": 3,
+          "text": "잘 모르겠어",
+          "emoji": "🤔",
+          "isCorrect": false,
+          "isUnknown": true,
+          "choiceType": "HELP_REQUEST",
+          "closingChoice": null,
+          "npcReaction": "아까 혼자서 그네를 높이 탔다고 말한 부분을 찾아보면 돼!"
+        }
+      ]
+    },
+    {
+      "turnNo": 3,
+      "turnRole": "REACTION",
+      "npcLine": "열심히 연습해서 그네를 높이 탄 나에게 어떤 축하 말을 해줄 수 있어?",
+      "hint": "친구가 새로 성공한 일이 있을 때는 진심으로 칭찬해 주면 좋아!",
+      "choices": [
+        {
+          "index": 1,
+          "text": "나는 이제 그만 집에 들어가 볼래",
+          "emoji": "🏠",
+          "isCorrect": false,
+          "isUnknown": false,
+          "choiceType": "POLITE_REFUSAL",
+          "closingChoice": null,
+          "npcReaction": "조금만 더 이야기 나누고 가자~ 기쁜 친구에게 해줄 말을 골라볼까?"
+        },
+        {
+          "index": 2,
+          "text": "혼자서 정말 멋지게 잘 탔구나!",
+          "emoji": "👏",
+          "isCorrect": true,
+          "isUnknown": false,
+          "choiceType": "COOPERATIVE",
+          "closingChoice": null,
+          "npcReaction": "고마워! 네가 그렇게 칭찬해 주니까 기분이 두 배로 좋아졌어!"
+        },
+        {
+          "index": 3,
+          "text": "잘 모르겠어",
+          "emoji": "🤔",
+          "isCorrect": false,
+          "isUnknown": true,
+          "choiceType": "HELP_REQUEST",
+          "closingChoice": null,
+          "npcReaction": "친구가 잘 해냈을 때는 멋지다고 축하해 주는 말을 고르면 돼!"
+        }
+      ]
+    },
+    {
+      "turnNo": 4,
+      "turnRole": "CLOSING",
+      "npcLine": "오늘 이야기 들어줘서 고마운데 이제 화면에서 표정으로 인사해 볼까?",
+      "hint": null,
+      "choices": [
+        {
+          "index": 1,
+          "text": "영상편지 보내기",
+          "emoji": "📹",
+          "isCorrect": null,
+          "isUnknown": false,
+          "choiceType": "COOPERATIVE",
+          "closingChoice": "VIDEO_LETTER",
+          "npcReaction": "좋아! 웃는 얼굴로 한마디씩 주고받자!"
+        },
+        {
+          "index": 2,
+          "text": "종료",
+          "emoji": "👋",
+          "isCorrect": null,
+          "isUnknown": false,
+          "choiceType": "POLITE_REFUSAL",
+          "closingChoice": "QUIT",
+          "npcReaction": "오늘 함께 이야기해서 즐거웠어! 다음에 또 만나자!"
+        }
+      ]
+    }
+  ]
+}

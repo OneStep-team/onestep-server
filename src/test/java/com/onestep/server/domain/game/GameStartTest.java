@@ -63,7 +63,7 @@ class GameStartTest extends IntegrationTest {
 				.andExpect(jsonPath("$.result.turn.npcLine").value("내 표정을 보고 어떤 기분일까?"))
 				.andExpect(jsonPath("$.result.turn.choices[0].text").value("화났어"))
 				.andExpect(jsonPath("$.result.turn.choices[0].isCorrect").doesNotExist())
-				.andExpect(jsonPath("$.result.timings.dialogueTransitionDelayMs").value(4500))
+				.andExpect(jsonPath("$.result.timings.dialogueTransitionDelayMs").value(2500))
 				.andExpect(jsonPath("$.result.isFallback").value(false));
 
 		Integer turns = testData.jdbc().sql("""

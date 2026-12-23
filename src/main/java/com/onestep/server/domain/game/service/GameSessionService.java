@@ -17,7 +17,6 @@ import com.onestep.server.domain.game.model.SessionTopic;
 import com.onestep.server.domain.member.model.ChildProfile;
 import com.onestep.server.global.error.BusinessException;
 import com.onestep.server.global.error.CommonErrorCode;
-import com.onestep.server.global.json.JsonConverter;
 import com.onestep.server.infra.ai.AiCallException;
 import com.onestep.server.infra.ai.AiClient;
 import com.onestep.server.infra.ai.dto.AiDialogue;
@@ -35,7 +34,7 @@ public class GameSessionService {
 	private final AiContextFactory aiContextFactory;
 	private final AiClient aiClient;
 	private final ChatTurnConverter chatTurnConverter;
-	private final JsonConverter jsonConverter;
+	private final DefaultContentProvider defaultContentProvider;
 	private final TransactionTemplate transactionTemplate;
 
 	public List<GamePlaceResponse> getPlaces() {
@@ -88,6 +87,8 @@ public class GameSessionService {
 
 	private DialogueStart startDialogue(Long sessionId, ChildProfile child, PlaceContext place,
 			List<CandidateTopic> candidates) {
+		DefaultContent content = defaultContentProvider.get(place.getCode(), place.getDefaultContent(),
+				child.getCommLevel());
 		try {
 			AiDialogue.DraftResponse draft = aiClient.createDraft(new AiDialogue.DraftRequest(
 					sessionId,
@@ -100,23 +101,21 @@ public class GameSessionService {
 					aiContextFactory.childProfile(child.getChildId(), child.getNickname(), child.getBirthDate(),
 							child.getCommLevel(), child.getInterests()),
 					aiContextFactory.ragDocuments(place.getPlaceId()),
-					place.getDefaultContent()));
+					defaultContentProvider.json(place.getCode(), place.getDefaultContent(), child.getCommLevel())));
 			if (draft == null || draft.firstTurn() == null) {
 				throw new AiCallException();
 			}
-			SessionTopic topic = draft.isFallback() ? defaultTopic(place, candidates)
+			SessionTopic topic = draft.isFallback() ? defaultTopic(content, candidates)
 					: selectedTopic(candidates, draft);
 			return new DialogueStart(topic, draft.firstTurn(), draft.isFallback(),
 					TimingsResponse.of(draft.recommendedTimings(), child.getCommLevel()));
 		} catch (AiCallException e) {
-			DefaultContent content = jsonConverter.read(place.getDefaultContent(), DefaultContent.class);
-			return new DialogueStart(defaultTopic(place, candidates), content.turn(1), true,
+			return new DialogueStart(defaultTopic(content, candidates), content.turn(1), true,
 					TimingsResponse.of(child.getCommLevel()));
 		}
 	}
 
-	private SessionTopic defaultTopic(PlaceContext place, List<CandidateTopic> candidates) {
-		DefaultContent content = jsonConverter.read(place.getDefaultContent(), DefaultContent.class);
+	private static SessionTopic defaultTopic(DefaultContent content, List<CandidateTopic> candidates) {
 		return candidates.stream()
 				.filter(candidate -> candidate.getIsDefault() && candidate.getNpcEmotion().equals(content.topicEmotion()))
 				.findFirst()

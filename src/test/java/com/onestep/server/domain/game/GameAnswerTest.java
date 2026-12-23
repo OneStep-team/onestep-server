@@ -11,12 +11,14 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.jayway.jsonpath.JsonPath;
 import com.onestep.server.infra.ai.AiCallException;
 import com.onestep.server.infra.ai.AiClient;
 import com.onestep.server.infra.ai.dto.AiDialogue;
 import com.onestep.server.infra.ai.dto.AiSafety;
 import com.onestep.server.support.IntegrationTest;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -129,6 +131,32 @@ class GameAnswerTest extends IntegrationTest {
 				.andExpect(jsonPath("$.result.nextTurn.npcLine").value("내가 오늘 혼자서 그네를 높이 탔는데 왜 기쁠까?"));
 
 		verify(aiClient, never()).nextTurn(anyLong(), any());
+	}
+
+	@Test
+	@DisplayName("기본 콘텐츠도 아이의 의사소통 수준에 맞는 대사로 끝까지 이어진다")
+	void fallbackByCommLevel() throws Exception {
+		given(aiClient.createDraft(any())).willThrow(new AiCallException());
+		testData.jdbc().sql("UPDATE child_profiles SET comm_level = 1 WHERE child_id = :id").param("id", childId).update();
+		startRequest();
+		Long easy = latestSessionId();
+		answer(easy, "{\"turnNo\": 1, \"choiceIndex\": %d}".formatted(correctIndex(easy)))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.result.nextTurn.npcLine").value("그네를 타서 왜 기쁠까?"));
+
+		testData.jdbc().sql("UPDATE child_profiles SET comm_level = 3 WHERE child_id = :id").param("id", childId).update();
+		startRequest();
+		Long hard = latestSessionId();
+		answer(hard, "{\"turnNo\": 1, \"choiceIndex\": %d}".formatted(correctIndex(hard)))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.result.nextTurn.npcLine").value("처음으로 혼자 그네를 높이 타서 뿌듯한데 내가 왜 이렇게 기쁠까?"));
+	}
+
+	private int correctIndex(Long sessionId) {
+		String choices = testData.jdbc().sql("SELECT choices FROM chat_turns WHERE session_id = :id AND turn_no = 1")
+				.param("id", sessionId).query(String.class).single();
+		List<Map<String, Object>> parsed = JsonPath.parse(choices).read("$[?(@.isCorrect == true)]");
+		return (int) parsed.getFirst().get("index");
 	}
 
 	@Test

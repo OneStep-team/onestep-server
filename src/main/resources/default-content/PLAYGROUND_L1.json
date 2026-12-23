@@ -1,0 +1,148 @@
+{
+  "placeCode": "PLAYGROUND",
+  "topicEmotion": "HAPPY",
+  "turns": [
+    {
+      "turnNo": 1,
+      "turnRole": "EMOTION",
+      "npcLine": "내 표정이 어때 보여?",
+      "hint": "활짝 웃고 있어!",
+      "choices": [
+        {
+          "index": 1,
+          "text": "슬퍼",
+          "emoji": "😢",
+          "isCorrect": false,
+          "isUnknown": false,
+          "choiceType": "DISTRACTOR",
+          "closingChoice": null,
+          "npcReaction": "울고 있지 않아~ 입을 볼래?"
+        },
+        {
+          "index": 2,
+          "text": "기뻐",
+          "emoji": "😄",
+          "isCorrect": true,
+          "isUnknown": false,
+          "choiceType": "COOPERATIVE",
+          "closingChoice": null,
+          "npcReaction": "맞아! 기뻐!"
+        },
+        {
+          "index": 3,
+          "text": "잘 모르겠어",
+          "emoji": "🤔",
+          "isCorrect": false,
+          "isUnknown": true,
+          "choiceType": "HELP_REQUEST",
+          "closingChoice": null,
+          "npcReaction": "웃는 입을 보고 골라봐."
+        }
+      ]
+    },
+    {
+      "turnNo": 2,
+      "turnRole": "SITUATION",
+      "npcLine": "그네를 타서 왜 기쁠까?",
+      "hint": "그네를 골라봐!",
+      "choices": [
+        {
+          "index": 1,
+          "text": "배고파서",
+          "emoji": "🍚",
+          "isCorrect": false,
+          "isUnknown": false,
+          "choiceType": "DISTRACTOR",
+          "closingChoice": null,
+          "npcReaction": "밥은 먹었어~ 아까 한 놀이는 뭐지?"
+        },
+        {
+          "index": 2,
+          "text": "그네 타서",
+          "emoji": "🛝",
+          "isCorrect": true,
+          "isUnknown": false,
+          "choiceType": "COOPERATIVE",
+          "closingChoice": null,
+          "npcReaction": "응! 그네 타서 신났어!"
+        },
+        {
+          "index": 3,
+          "text": "잘 모르겠어",
+          "emoji": "🤔",
+          "isCorrect": false,
+          "isUnknown": true,
+          "choiceType": "HELP_REQUEST",
+          "closingChoice": null,
+          "npcReaction": "내가 그네를 탔다고 했어!"
+        }
+      ]
+    },
+    {
+      "turnNo": 3,
+      "turnRole": "REACTION",
+      "npcLine": "기쁜 나한테 뭐라고 말해줄래?",
+      "hint": "멋지다고 말해봐!",
+      "choices": [
+        {
+          "index": 1,
+          "text": "멋지다!",
+          "emoji": "👏",
+          "isCorrect": true,
+          "isUnknown": false,
+          "choiceType": "COOPERATIVE",
+          "closingChoice": null,
+          "npcReaction": "고마워! 기분이 더 좋아!"
+        },
+        {
+          "index": 2,
+          "text": "집에 갈래",
+          "emoji": "🏠",
+          "isCorrect": false,
+          "isUnknown": false,
+          "choiceType": "POLITE_REFUSAL",
+          "closingChoice": null,
+          "npcReaction": "조금만 더 같이 이야기하자~"
+        },
+        {
+          "index": 3,
+          "text": "잘 모르겠어",
+          "emoji": "🤔",
+          "isCorrect": false,
+          "isUnknown": true,
+          "choiceType": "HELP_REQUEST",
+          "closingChoice": null,
+          "npcReaction": "기쁜 친구에게 멋지다고 해볼까?"
+        }
+      ]
+    },
+    {
+      "turnNo": 4,
+      "turnRole": "CLOSING",
+      "npcLine": "우리 얼굴 보면서 같이 해볼까?",
+      "hint": null,
+      "choices": [
+        {
+          "index": 1,
+          "text": "영상편지 보내기",
+          "emoji": "📹",
+          "isCorrect": null,
+          "isUnknown": false,
+          "choiceType": "COOPERATIVE",
+          "closingChoice": "VIDEO_LETTER",
+          "npcReaction": "좋아! 웃는 얼굴로 한마디씩 주고받자!"
+        },
+        {
+          "index": 2,
+          "text": "종료",
+          "emoji": "👋",
+          "isCorrect": null,
+          "isUnknown": false,
+          "choiceType": "POLITE_REFUSAL",
+          "closingChoice": "QUIT",
+          "npcReaction": "오늘 함께 이야기해서 즐거웠어! 다음에 또 만나자!"
+        }
+      ]
+    }
+  ]
+}

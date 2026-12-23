@@ -1,0 +1,148 @@
+{
+  "placeCode": "BAKERY",
+  "topicEmotion": "HAPPY",
+  "turns": [
+    {
+      "turnNo": 1,
+      "turnRole": "EMOTION",
+      "npcLine": "내 기분이 어때 보여?",
+      "hint": "활짝 웃고 있어!",
+      "choices": [
+        {
+          "index": 1,
+          "text": "화나",
+          "emoji": "😠",
+          "isCorrect": false,
+          "isUnknown": false,
+          "choiceType": "DISTRACTOR",
+          "closingChoice": null,
+          "npcReaction": "화난 거 아니야~ 내 입을 볼래?"
+        },
+        {
+          "index": 2,
+          "text": "기뻐",
+          "emoji": "😊",
+          "isCorrect": true,
+          "isUnknown": false,
+          "choiceType": "COOPERATIVE",
+          "closingChoice": null,
+          "npcReaction": "맞아! 기분이 좋아!"
+        },
+        {
+          "index": 3,
+          "text": "잘 모르겠어",
+          "emoji": "🤔",
+          "isCorrect": false,
+          "isUnknown": true,
+          "choiceType": "HELP_REQUEST",
+          "closingChoice": null,
+          "npcReaction": "웃는 표정을 천천히 봐줄래?"
+        }
+      ]
+    },
+    {
+      "turnNo": 2,
+      "turnRole": "SITUATION",
+      "npcLine": "생일이라 케이크 사는데 왜 기쁠까?",
+      "hint": "생일을 골라봐!",
+      "choices": [
+        {
+          "index": 1,
+          "text": "생일이라서",
+          "emoji": "🎂",
+          "isCorrect": true,
+          "isUnknown": false,
+          "choiceType": "COOPERATIVE",
+          "closingChoice": null,
+          "npcReaction": "응! 생일이라 기뻐!"
+        },
+        {
+          "index": 2,
+          "text": "배고파서",
+          "emoji": "🥐",
+          "isCorrect": false,
+          "isUnknown": false,
+          "choiceType": "DISTRACTOR",
+          "closingChoice": null,
+          "npcReaction": "배고픈 거 아니야~ 오늘 무슨 날이지?"
+        },
+        {
+          "index": 3,
+          "text": "잘 모르겠어",
+          "emoji": "🤔",
+          "isCorrect": false,
+          "isUnknown": true,
+          "choiceType": "HELP_REQUEST",
+          "closingChoice": null,
+          "npcReaction": "오늘 내 생일이라고 했어!"
+        }
+      ]
+    },
+    {
+      "turnNo": 3,
+      "turnRole": "REACTION",
+      "npcLine": "생일인 나한테 뭐라고 말해줄래?",
+      "hint": "축하해라고 말해봐!",
+      "choices": [
+        {
+          "index": 1,
+          "text": "빵 살래",
+          "emoji": "🍞",
+          "isCorrect": false,
+          "isUnknown": false,
+          "choiceType": "DISTRACTOR",
+          "closingChoice": null,
+          "npcReaction": "응, 빵도 같이 고르고 축하 말도 해볼까?"
+        },
+        {
+          "index": 2,
+          "text": "축하해!",
+          "emoji": "🎉",
+          "isCorrect": true,
+          "isUnknown": false,
+          "choiceType": "COOPERATIVE",
+          "closingChoice": null,
+          "npcReaction": "고마워! 정말 행복해!"
+        },
+        {
+          "index": 3,
+          "text": "잘 모르겠어",
+          "emoji": "🤔",
+          "isCorrect": false,
+          "isUnknown": true,
+          "choiceType": "HELP_REQUEST",
+          "closingChoice": null,
+          "npcReaction": "생일인 친구에게 축하해라고 말하자."
+        }
+      ]
+    },
+    {
+      "turnNo": 4,
+      "turnRole": "CLOSING",
+      "npcLine": "우리 얼굴 보면서 같이 해볼까?",
+      "hint": null,
+      "choices": [
+        {
+          "index": 1,
+          "text": "영상편지 보내기",
+          "emoji": "📹",
+          "isCorrect": null,
+          "isUnknown": false,
+          "choiceType": "COOPERATIVE",
+          "closingChoice": "VIDEO_LETTER",
+          "npcReaction": "좋아! 화면에서 기쁜 얼굴로 인사해 줘!"
+        },
+        {
+          "index": 2,
+          "text": "종료",
+          "emoji": "👋",
+          "isCorrect": null,
+          "isUnknown": false,
+          "choiceType": "POLITE_REFUSAL",
+          "closingChoice": "QUIT",
+          "npcReaction": "오늘 생일 축하해 줘서 정말 고마워! 또 놀러 와!"
+        }
+      ]
+    }
+  ]
+}
