@@ -29,7 +29,8 @@ class WeatherClientTest {
 		server = HttpServer.create(new InetSocketAddress(0), 0);
 		server.start();
 		String baseUrl = "http://localhost:" + server.getAddress().getPort() + "/v1";
-		weatherClient = new WeatherClient(new WeatherProperties(baseUrl, Duration.ofSeconds(1), Duration.ofMinutes(10)));
+		weatherClient = new WeatherClient(new WeatherProperties(baseUrl, Duration.ofSeconds(1), Duration.ofMinutes(10),
+				Duration.ofMinutes(1)));
 	}
 
 	@AfterEach

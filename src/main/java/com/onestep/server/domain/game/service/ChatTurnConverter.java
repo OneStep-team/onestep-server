@@ -24,6 +24,21 @@ public class ChatTurnConverter {
 				.build();
 	}
 
+	public String writeTurns(List<AiDialogue.Turn> turns) {
+		return turns == null || turns.isEmpty() ? null : jsonConverter.write(turns);
+	}
+
+	/** 저장해 둔 예비 대사에서 한 턴을 꺼낸다. 없으면 null */
+	public AiDialogue.Turn readTurn(String turns, int turnNo) {
+		if (turns == null) {
+			return null;
+		}
+		return jsonConverter.readList(turns, AiDialogue.Turn[].class).stream()
+				.filter(turn -> turn.turnNo() == turnNo)
+				.findFirst()
+				.orElse(null);
+	}
+
 	public List<AiDialogue.Choice> readChoices(ChatTurn turn) {
 		return jsonConverter.readList(turn.getChoices(), AiDialogue.Choice[].class);
 	}

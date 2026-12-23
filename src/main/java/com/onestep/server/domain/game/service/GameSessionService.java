@@ -63,7 +63,8 @@ public class GameSessionService {
 		DialogueStart start = startDialogue(session.getSessionId(), child, place, candidates);
 
 		transactionTemplate.executeWithoutResult(status -> {
-			gameMapper.updateSessionStart(session.getSessionId(), start.topic(), start.fallback());
+			gameMapper.updateSessionStart(session.getSessionId(), start.topic(), start.fallback(),
+					chatTurnConverter.writeTurns(start.backupTurns()));
 			gameMapper.insertTurn(chatTurnConverter.toChatTurn(session.getSessionId(), start.firstTurn()));
 		});
 
@@ -108,10 +109,11 @@ public class GameSessionService {
 			SessionTopic topic = draft.isFallback() ? defaultTopic(content, candidates)
 					: selectedTopic(candidates, draft);
 			return new DialogueStart(topic, draft.firstTurn(), draft.isFallback(),
-					TimingsResponse.of(draft.recommendedTimings(), child.getCommLevel()));
+					TimingsResponse.of(draft.recommendedTimings(), child.getCommLevel()),
+					draft.isFallback() ? null : draft.backupTurns());
 		} catch (AiCallException e) {
 			return new DialogueStart(defaultTopic(content, candidates), content.turn(1), true,
-					TimingsResponse.of(child.getCommLevel()));
+					TimingsResponse.of(child.getCommLevel()), null);
 		}
 	}
 
@@ -145,6 +147,6 @@ public class GameSessionService {
 	}
 
 	private record DialogueStart(SessionTopic topic, AiDialogue.Turn firstTurn, boolean fallback,
-			TimingsResponse timings) {
+			TimingsResponse timings, List<AiDialogue.Turn> backupTurns) {
 	}
 }

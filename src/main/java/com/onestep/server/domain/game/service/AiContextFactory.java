@@ -27,11 +27,12 @@ public class AiContextFactory {
 		LearningProfileRow profile = gameMapper.findLearningProfile(childId);
 		int age = Period.between(birthDate, LocalDate.now(clock)).getYears();
 		Weather weather = weatherService.getForChild(childId);
+		String weakestTargetSkill = gameMapper.findWeakestTargetSkill(childId);
 		String weatherType = weather.type().name();
 		if (profile == null) {
 			return new AiDialogue.ChildProfile(childId, nickname, age, commLevel, interests, weatherType,
 					weather.temperature(),
-					0, null, null, null, null, null, null, null);
+					0, null, null, null, null, null, null, null, weakestTargetSkill);
 		}
 		return new AiDialogue.ChildProfile(childId, nickname, age, commLevel, interests, weatherType,
 				weather.temperature(),
@@ -42,7 +43,8 @@ public class AiContextFactory {
 				jsonConverter.readTree(profile.getRecentClosingChoices()),
 				profile.getLastHomeMission(),
 				jsonConverter.readTree(profile.getRecentEpisodeSummaries()),
-				jsonConverter.readTree(profile.getEmotionStats()));
+				jsonConverter.readTree(profile.getEmotionStats()),
+				weakestTargetSkill);
 	}
 
 	public List<AiDialogue.RecentTopic> recentTopics(Long childId) {

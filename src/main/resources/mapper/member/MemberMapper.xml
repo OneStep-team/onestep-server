@@ -12,15 +12,16 @@
     </insert>
 
     <sql id="memberColumns">
-        member_id, email, password, name, phone, pin, pin_fail_count, pin_locked_until,
+        member_id, email, password, login_fail_count, login_locked_until, name, phone, pin, pin_fail_count, pin_locked_until,
         region_name, region_lat, region_lon, agreed_at, created_at
     </sql>
 
-    <select id="findActiveByEmail" resultType="com.onestep.server.domain.member.model.Member">
+    <select id="findActiveByEmailForUpdate" flushCache="true" resultType="com.onestep.server.domain.member.model.Member">
         SELECT <include refid="memberColumns"/>
         FROM members
         WHERE email = #{email}
           AND deleted_at IS NULL
+        FOR UPDATE
     </select>
 
     <select id="findActiveById" resultType="com.onestep.server.domain.member.model.Member">
@@ -62,11 +63,52 @@
         WHERE member_id = #{memberId}
     </update>
 
-    <update id="softDelete">
+    <update id="updateLoginStatus">
         UPDATE members
-        SET deleted_at = NOW()
+        SET login_fail_count   = #{loginFailCount},
+            login_locked_until = #{loginLockedUntil}
         WHERE member_id = #{memberId}
     </update>
+
+    <sql id="memberChildren">(SELECT child_id FROM child_profiles WHERE member_id = #{memberId})</sql>
+    <sql id="memberSessions">
+        (SELECT session_id FROM learning_sessions WHERE child_id IN <include refid="memberChildren"/>)
+    </sql>
+
+    <delete id="deleteAlerts">
+        DELETE FROM guardian_alerts WHERE session_id IN <include refid="memberSessions"/>
+    </delete>
+    <delete id="deleteReports">
+        DELETE FROM guardian_reports WHERE session_id IN <include refid="memberSessions"/>
+    </delete>
+    <delete id="deleteAttempts">
+        DELETE FROM video_letter_attempts WHERE session_id IN <include refid="memberSessions"/>
+    </delete>
+    <delete id="deleteAnswers">
+        DELETE FROM chat_answers
+        WHERE turn_id IN (SELECT turn_id FROM chat_turns WHERE session_id IN <include refid="memberSessions"/>)
+    </delete>
+    <delete id="deleteTurns">
+        DELETE FROM chat_turns WHERE session_id IN <include refid="memberSessions"/>
+    </delete>
+    <delete id="deleteSessions">
+        DELETE FROM learning_sessions WHERE child_id IN <include refid="memberChildren"/>
+    </delete>
+    <delete id="deleteLearningProfiles">
+        DELETE FROM child_learning_profiles WHERE child_id IN <include refid="memberChildren"/>
+    </delete>
+    <delete id="deleteOverallReviews">
+        DELETE FROM guardian_overall_reviews WHERE child_id IN <include refid="memberChildren"/>
+    </delete>
+    <delete id="deleteChildren">
+        DELETE FROM child_profiles WHERE member_id = #{memberId}
+    </delete>
+    <delete id="deleteTopics">
+        DELETE FROM practice_topics WHERE member_id = #{memberId}
+    </delete>
+    <delete id="deleteMember">
+        DELETE FROM members WHERE member_id = #{memberId}
+    </delete>
 
     <update id="updatePinStatus">
         UPDATE members

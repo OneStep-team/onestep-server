@@ -74,15 +74,19 @@ class GameWeatherTest extends IntegrationTest {
 	}
 
 	@Test
-	@DisplayName("날씨 API가 실패하면 오류 없이 맑음으로 보여준다")
+	@DisplayName("날씨 API가 실패하면 오류 없이 맑음으로 보여주고, 잠시 다시 부르지 않는다")
 	void weatherFailed() throws Exception {
 		setRegion("36.120000", "128.420000");
 		given(weatherClient.fetch(any(), any())).willThrow(new WeatherCallException(new RuntimeException()));
 
-		mockMvc.perform(get("/api/game/weather").header(HttpHeaders.AUTHORIZATION, memberToken(memberId)))
-				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.result.weatherType").value("SUNNY"))
-				.andExpect(jsonPath("$.result.isDefault").value(true));
+		for (int i = 0; i < 2; i++) {
+			mockMvc.perform(get("/api/game/weather").header(HttpHeaders.AUTHORIZATION, memberToken(memberId)))
+					.andExpect(status().isOk())
+					.andExpect(jsonPath("$.result.weatherType").value("SUNNY"))
+					.andExpect(jsonPath("$.result.isDefault").value(true));
+		}
+
+		then(weatherClient).should(times(1)).fetch(any(), any());
 	}
 
 	@Test
@@ -91,7 +95,7 @@ class GameWeatherTest extends IntegrationTest {
 		setRegion("36.130000", "128.430000");
 		given(weatherClient.fetch(any(), any())).willReturn(new Weather(WeatherType.RAINY, 7.0));
 		given(aiClient.createDraft(any())).willReturn(new AiDialogue.DraftResponse(
-				null, 3L, "미끄럼틀 새치기", null, "ANGRY", "함께 화내주기", GameStartTest.firstTurn(), false, null, "요약"));
+				null, 3L, "미끄럼틀 새치기", null, "ANGRY", "함께 화내주기", GameStartTest.firstTurn(), false, null, "요약", null));
 
 		mockMvc.perform(post("/api/game/sessions").header(HttpHeaders.AUTHORIZATION, memberToken(memberId))
 						.contentType(MediaType.APPLICATION_JSON)

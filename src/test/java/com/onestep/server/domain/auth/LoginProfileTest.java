@@ -46,6 +46,30 @@ class LoginProfileTest extends IntegrationTest {
 	}
 
 	@Test
+	@DisplayName("비밀번호를 5번 틀리면 1분 동안 맞는 비밀번호로도 로그인할 수 없다")
+	void loginLocked() throws Exception {
+		Long memberId = testData.insertMember(EMAIL);
+		for (int i = 0; i < 4; i++) {
+			mockMvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+							.content(body(EMAIL, "wrong1234")))
+					.andExpect(status().isUnauthorized());
+		}
+		for (String password : new String[] {"wrong1234", TestDataHelper.PASSWORD}) {
+			mockMvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+							.content(body(EMAIL, password)))
+					.andExpect(status().isLocked())
+					.andExpect(jsonPath("$.code").value("LOGIN_LOCKED"))
+					.andExpect(jsonPath("$.result.lockedUntil").exists());
+		}
+
+		testData.jdbc().sql("UPDATE members SET login_locked_until = '2020-01-01 00:00:00' WHERE member_id = :id")
+				.param("id", memberId).update();
+		mockMvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+						.content(body(EMAIL, TestDataHelper.PASSWORD)))
+				.andExpect(status().isOk());
+	}
+
+	@Test
 	@DisplayName("탈퇴한 계정은 로그인할 수 없다")
 	void withdrawnMember() throws Exception {
 		Long memberId = testData.insertMember(EMAIL);

@@ -33,6 +33,7 @@ public class GameVideoLetterService {
 	private final GameMapper gameMapper;
 	private final GameSessionReader sessionReader;
 	private final AiClient aiClient;
+	private final SessionCompleter sessionCompleter;
 	private final TransactionTemplate transactionTemplate;
 
 	private final Map<String, List<FeedbackAudioResponse>> coachingPacks = new ConcurrentHashMap<>();
@@ -103,7 +104,12 @@ public class GameVideoLetterService {
 			if (result.isBlocked() && result.alertCategory() != null && ALERT_CATEGORIES.contains(result.alertCategory())) {
 				gameMapper.insertAlert(sessionId, "VIDEO_LETTER", result.alertCategory());
 			}
-			return latestProgress.with(attempt);
+			VideoLetterProgress progressAfter = latestProgress.with(attempt);
+			if (progressAfter.isFinished()) {
+				// 웹이 종료 요청을 못 보내고 닫혀도 리포트가 만들어지게 여기서 끝낸다.
+				sessionCompleter.complete(sessionId, null);
+			}
+			return progressAfter;
 		});
 
 		return VideoLetterResponse.of(attempt.getAttemptNo(), result, updatedProgress);

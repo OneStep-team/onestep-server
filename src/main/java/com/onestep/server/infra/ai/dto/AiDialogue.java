@@ -61,7 +61,8 @@ public final class AiDialogue {
 			Object recentClosingChoices,
 			String lastHomeMission,
 			Object recentSituations,
-			Object emotionStats) {
+			Object emotionStats,
+			String weakestTargetSkill) {
 	}
 
 	public record RagDocument(Long docId, String placeCode, String targetSkill, String title, String content,
@@ -95,7 +96,8 @@ public final class AiDialogue {
 			Turn firstTurn,
 			@JsonProperty("isFallback") boolean isFallback,
 			Timings recommendedTimings,
-			String episodeSummary) {
+			String episodeSummary,
+			List<Turn> backupTurns) {
 	}
 
 	public record RefineRequest(

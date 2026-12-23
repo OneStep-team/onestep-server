@@ -141,7 +141,7 @@ class GameVideoLetterTest extends IntegrationTest {
 	}
 
 	@Test
-	@DisplayName("예외가 섞여 있어도 3번째로 틀리면 끝난다")
+	@DisplayName("예외가 섞여 있어도 3번째로 틀리면 종료 요청이 없어도 세션이 끝나고 리포트가 만들어진다")
 	void finishedAfterThirdWrong() throws Exception {
 		updateStatus("CALL");
 		insertAttempt(1, null);
@@ -159,6 +159,9 @@ class GameVideoLetterTest extends IntegrationTest {
 		then(aiClient).should().evaluateVideoLetter(captor.capture());
 		assertThat(captor.getValue().attemptNo()).isEqualTo(3);
 		assertThat(captor.getValue().isGuided()).isTrue();
+		assertThat(sessionStatus()).isEqualTo("DONE");
+		assertThat(testData.jdbc().sql("SELECT status FROM guardian_reports WHERE session_id = :id")
+				.param("id", sessionId).query(String.class).single()).isEqualTo("GENERATING");
 
 		submit("{\"detectedEmotion\":\"NEUTRAL\"}").andExpect(status().isConflict());
 	}

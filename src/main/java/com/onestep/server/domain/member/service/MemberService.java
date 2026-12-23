@@ -130,11 +130,21 @@ public class MemberService {
 		memberMapper.updatePin(memberId, passwordEncoder.encode(request.newPin()));
 	}
 
+	/** 보호자와 아이의 정보를 모두 지운다. 되돌릴 수 없다. 외래 키 때문에 자식 표부터 지운다. */
 	@Transactional
 	public void withdraw(Long memberId, String password) {
 		verifyPassword(getActiveMember(memberId), password);
-		childProfileMapper.softDeleteByMemberId(memberId);
-		memberMapper.softDelete(memberId);
+		memberMapper.deleteAlerts(memberId);
+		memberMapper.deleteReports(memberId);
+		memberMapper.deleteAttempts(memberId);
+		memberMapper.deleteAnswers(memberId);
+		memberMapper.deleteTurns(memberId);
+		memberMapper.deleteSessions(memberId);
+		memberMapper.deleteLearningProfiles(memberId);
+		memberMapper.deleteOverallReviews(memberId);
+		memberMapper.deleteChildren(memberId);
+		memberMapper.deleteTopics(memberId);
+		memberMapper.deleteMember(memberId);
 	}
 
 	private void verifyPassword(Member member, String password) {
