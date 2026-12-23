@@ -65,6 +65,7 @@ public class WeatherService {
 			return weather;
 		} catch (WeatherCallException e) {
 			log.warn("날씨 조회 실패, 맑음으로 진행: {}", key, e);
+			cache.put(key, new CachedWeather(DEFAULT_WEATHER, now.plus(properties.failureCacheTtl())));
 			return DEFAULT_WEATHER;
 		}
 	}

@@ -16,6 +16,8 @@ public class Member {
 	private Long memberId;
 	private String email;
 	private String password;
+	private Integer loginFailCount;
+	private LocalDateTime loginLockedUntil;
 	private String name;
 	private String phone;
 	private String pin;

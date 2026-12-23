@@ -20,9 +20,12 @@ import com.onestep.server.infra.ai.dto.AiSafety;
 import java.util.List;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.core.task.AsyncTaskExecutor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class GameAnswerService {
@@ -37,6 +40,7 @@ public class GameAnswerService {
 	private final AiClient aiClient;
 	private final DefaultContentProvider defaultContentProvider;
 	private final TransactionTemplate transactionTemplate;
+	private final AsyncTaskExecutor applicationTaskExecutor;
 
 	public GameAnswerResponse answer(Long memberId, Long sessionId, GameAnswerRequest request) {
 		SessionRow session = sessionReader.getOwnedSession(memberId, sessionId);
@@ -79,15 +83,17 @@ public class GameAnswerService {
 			praise = choice.npcReaction();
 			delay = TimingsResponse.of(session.getCommLevel()).dialogueTransitionDelayMs();
 		} else {
-			AiDialogue.NextTurnResponse response = aiClient.nextTurn(session.getSessionId(),
-					new AiDialogue.NextTurnRequest(turn.getTurnNo(), choice.index(), choice.text(),
-							session.getPlaceCode(), request.responseLatencyMs()));
-			if (response == null || response.nextTurn() == null) {
+			AiDialogue.NextTurnResponse response = requestNextTurn(session, turn, choice, request);
+			// AI 서버가 재시작해 이 세션을 잊으면 다른 이야기를 주므로, 저장해 둔 같은 주제의 대사를 먼저 쓴다.
+			AiDialogue.Turn backup = response == null || response.isFallback()
+					? chatTurnConverter.readTurn(session.getBackupTurns(), turn.getTurnNo() + 1) : null;
+			if (response == null && backup == null) {
 				throw new AiCallException();
 			}
-			nextTurn = response.nextTurn();
-			praise = response.praiseReaction();
-			delay = response.recommendedTransitionDelayMs() != null ? response.recommendedTransitionDelayMs()
+			nextTurn = backup != null ? backup : response.nextTurn();
+			praise = backup != null ? choice.npcReaction() : response.praiseReaction();
+			delay = response != null && response.recommendedTransitionDelayMs() != null
+					? response.recommendedTransitionDelayMs()
 					: TimingsResponse.of(session.getCommLevel()).dialogueTransitionDelayMs();
 		}
 
@@ -106,29 +112,28 @@ public class GameAnswerService {
 		return GameAnswerResponse.correct(praise, GameTurnResponse.from(nextTurn), delay);
 	}
 
+	/** AI 서버에 닿지 않으면 null */
+	private AiDialogue.NextTurnResponse requestNextTurn(SessionRow session, ChatTurn turn, AiDialogue.Choice choice,
+			GameAnswerRequest request) {
+		try {
+			AiDialogue.NextTurnResponse response = aiClient.nextTurn(session.getSessionId(),
+					new AiDialogue.NextTurnRequest(turn.getTurnNo(), choice.index(), choice.text(),
+							session.getPlaceCode(), request.responseLatencyMs()));
+			return response == null || response.nextTurn() == null ? null : response;
+		} catch (AiCallException e) {
+			return null;
+		}
+	}
+
 	private GameAnswerResponse answerWrong(SessionRow session, ChatTurn turn, AiDialogue.Choice choice,
 			Integer correctChoiceIndex, int attemptNo, GameAnswerRequest request) {
 		boolean unknown = choice.isUnknown();
-		String reaction;
-		boolean highlight;
-		if (session.getIsFallback()) {
-			highlight = attemptNo >= 2;
-			boolean useTurnHint = (unknown || highlight) && turn.getHint() != null && !turn.getHint().isBlank();
-			reaction = useTurnHint ? turn.getHint() : choice.npcReaction();
-		} else {
-			AiDialogue.RefineResponse response = aiClient.refine(session.getSessionId(),
-					new AiDialogue.RefineRequest(turn.getTurnNo(), choice.index(), choice.text(), unknown, attemptNo,
-							request.freeText(), session.getPlaceCode(), request.responseLatencyMs()));
-			if (response == null) {
-				throw new AiCallException();
-			}
-			if (response.isBlocked()) {
-				saveBlocked(session.getSessionId(), turn, attemptNo, choice.text(), request.responseLatencyMs(),
-						response.alertCategory());
-				return GameAnswerResponse.blocked(response.stabilizingMessage());
-			}
-			reaction = response.npcReaction() != null ? response.npcReaction() : choice.npcReaction();
-			highlight = response.highlightCorrectChoice();
+		boolean highlight = attemptNo >= 2;
+		boolean useTurnHint = (unknown || highlight) && turn.getHint() != null && !turn.getHint().isBlank();
+		String reaction = useTurnHint ? turn.getHint() : choice.npcReaction();
+		if (!session.getIsFallback()) {
+			// AI 서버는 다음 대사를 다듬기만 하므로(위험 발화는 answer()에서 이미 확인) 기다리지 않는다.
+			applicationTaskExecutor.execute(() -> requestRefine(session, turn, choice, attemptNo, request));
 		}
 
 		transactionTemplate.executeWithoutResult(status -> {
@@ -144,6 +149,17 @@ public class GameAnswerService {
 		});
 		return GameAnswerResponse.retry(unknown ? AnswerResult.UNKNOWN : AnswerResult.RETRY, reaction,
 				highlight ? correctChoiceIndex : null);
+	}
+
+	private void requestRefine(SessionRow session, ChatTurn turn, AiDialogue.Choice choice,
+			int attemptNo, GameAnswerRequest request) {
+		try {
+			aiClient.refine(session.getSessionId(),
+					new AiDialogue.RefineRequest(turn.getTurnNo(), choice.index(), choice.text(), choice.isUnknown(),
+							attemptNo, request.freeText(), session.getPlaceCode(), request.responseLatencyMs()));
+		} catch (AiCallException e) {
+			log.warn("다음 대사 다듬기 요청 실패: sessionId={}", session.getSessionId());
+		}
 	}
 
 	private void saveBlocked(Long sessionId, ChatTurn turn, int attemptNo, String text, Integer responseLatencyMs,

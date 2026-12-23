@@ -39,7 +39,7 @@ docker compose -f docker/docker-compose.local.yaml up -d
 
 ### 3. 서버 실행
 
-IntelliJ에서는 `onestep-server` 폴더를 열고 `OneStepApplication`을 실행합니다. 터미널에서는 아래 명령을 사용합니다.
+IntelliJ에서는 `onestep-server` 폴더를 열고 `OneStepApplication`을 실행합니다. DB 연결 오류가 나면 실행 설정의 환경변수에 `SPRING_PROFILES_ACTIVE=local`을 넣습니다. 터미널에서는 아래 명령을 사용합니다.
 
 ```bash
 # Windows
@@ -69,5 +69,5 @@ git submodule update --init
 |---|---|
 | `config` 폴더가 비어 있음 | `git submodule update --init` |
 | 클론 중 `onestep-config`에서 `Repository not found` | 조직에 속한 GitHub 계정으로 로그인했는지 확인 |
-| `Failed to configure a DataSource` | `config/application-local.yaml`이 있는지, `onestep-server` 폴더를 열었는지 확인 |
+| `Failed to configure a DataSource` | IDE에서 직접 실행했다면 환경변수 `SPRING_PROFILES_ACTIVE=local`을 넣었는지, `config/application-local.yaml`이 있는지, `onestep-server` 폴더를 열었는지 확인 |
 | `Communications link failure` | Docker Desktop과 DB 컨테이너가 켜져 있는지 확인 (3307 포트) |

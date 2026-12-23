@@ -33,10 +33,13 @@ public interface GameMapper {
 
 	List<RecentTopic> findRecentTopics(Long childId);
 
+	/** 첫 시도 정답률이 가장 낮은 연습 기술. 모두 맞혔거나 기록이 적으면 null */
+	String findWeakestTargetSkill(Long childId);
+
 	void insertSession(LearningSession session);
 
 	void updateSessionStart(@Param("sessionId") Long sessionId, @Param("topic") SessionTopic topic,
-			@Param("isFallback") boolean isFallback);
+			@Param("isFallback") boolean isFallback, @Param("backupTurns") String backupTurns);
 
 	SessionRow findSession(Long sessionId);
 
@@ -55,6 +58,11 @@ public interface GameMapper {
 
 	void updateSessionStatus(@Param("sessionId") Long sessionId, @Param("status") String status,
 			@Param("closingChoice") String closingChoice, @Param("ended") boolean ended);
+
+	/** 하루 넘게 멈춘 영상편지. AI 호출이 몰리지 않게 최근 7일 안의 것을 한 번에 20개까지만 준다. */
+	List<Long> findStaleCallIds();
+
+	void updateEndedAtToLastActivity(Long sessionId);
 
 	List<VideoLetterAttempt> findAttempts(Long sessionId);
 

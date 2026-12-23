@@ -12,7 +12,7 @@ public interface MemberMapper {
 
 	void insert(Member member);
 
-	Member findActiveByEmail(String email);
+	Member findActiveByEmailForUpdate(String email);
 
 	Member findActiveById(Long memberId);
 
@@ -24,7 +24,30 @@ public interface MemberMapper {
 
 	void updatePin(@Param("memberId") Long memberId, @Param("pin") String pin);
 
-	void softDelete(Long memberId);
+	void updateLoginStatus(@Param("memberId") Long memberId, @Param("loginFailCount") int loginFailCount,
+			@Param("loginLockedUntil") LocalDateTime loginLockedUntil);
+
+	void deleteAlerts(Long memberId);
+
+	void deleteReports(Long memberId);
+
+	void deleteAttempts(Long memberId);
+
+	void deleteAnswers(Long memberId);
+
+	void deleteTurns(Long memberId);
+
+	void deleteSessions(Long memberId);
+
+	void deleteLearningProfiles(Long memberId);
+
+	void deleteOverallReviews(Long memberId);
+
+	void deleteChildren(Long memberId);
+
+	void deleteTopics(Long memberId);
+
+	void deleteMember(Long memberId);
 
 	void updatePinStatus(@Param("memberId") Long memberId, @Param("pinFailCount") int pinFailCount,
 			@Param("pinLockedUntil") LocalDateTime pinLockedUntil);

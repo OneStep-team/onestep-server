@@ -79,6 +79,21 @@
         LIMIT 10
     </select>
 
+    <select id="findWeakestTargetSkill" resultType="string">
+        SELECT s.target_skill
+        FROM learning_sessions s
+                 JOIN chat_turns t ON t.session_id = s.session_id AND t.turn_role != 'CLOSING'
+                 JOIN chat_answers a ON a.turn_id = t.turn_id AND a.attempt_no = 1 AND a.is_blocked = FALSE
+        WHERE s.child_id = #{childId}
+          AND s.status = 'DONE'
+          AND s.target_skill IS NOT NULL
+        GROUP BY s.target_skill
+        HAVING COUNT(*) >= 3
+           AND AVG(COALESCE(a.is_correct, 0)) &lt; 1
+        ORDER BY AVG(COALESCE(a.is_correct, 0)), MAX(s.session_id) DESC
+        LIMIT 1
+    </select>
+
     <insert id="insertSession" useGeneratedKeys="true" keyProperty="sessionId">
         INSERT INTO learning_sessions (child_id, place_id)
         VALUES (#{childId}, #{placeId})
@@ -91,7 +106,8 @@
             topic_situation = #{topic.situation},
             npc_emotion     = #{topic.npcEmotion},
             target_skill    = #{topic.targetSkill},
-            is_fallback     = #{isFallback}
+            is_fallback     = #{isFallback},
+            backup_turns    = #{backupTurns}
         WHERE session_id = #{sessionId}
     </update>
 
@@ -108,6 +124,7 @@
                p.place_id,
                p.code         AS place_code,
                p.default_content,
+               s.backup_turns,
                n.name         AS npc_name,
                s.topic_title,
                s.topic_situation,
@@ -174,6 +191,30 @@
             , ended_at = NOW()
         </if>
         WHERE session_id = #{sessionId}
+    </update>
+
+    <sql id="lastActivity">
+        COALESCE(
+                   (SELECT MAX(a.created_at) FROM video_letter_attempts a WHERE a.session_id = s.session_id),
+                   (SELECT MAX(a.created_at) FROM chat_answers a JOIN chat_turns t ON t.turn_id = a.turn_id
+                    WHERE t.session_id = s.session_id),
+                   s.started_at)
+    </sql>
+
+    <select id="findStaleCallIds" resultType="long">
+        SELECT s.session_id
+        FROM learning_sessions s
+        WHERE s.status IN ('READY', 'CALL')
+          AND s.started_at &gt;= NOW() - INTERVAL 7 DAY
+          AND <include refid="lastActivity"/> &lt; NOW() - INTERVAL 1 DAY
+        ORDER BY s.session_id
+        LIMIT 20
+    </select>
+
+    <update id="updateEndedAtToLastActivity">
+        UPDATE learning_sessions s
+        SET s.ended_at = <include refid="lastActivity"/>
+        WHERE s.session_id = #{sessionId}
     </update>
 
     <select id="findAttempts" resultType="com.onestep.server.domain.game.model.VideoLetterAttempt">

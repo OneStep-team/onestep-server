@@ -76,6 +76,9 @@ public class GameClosingService {
 		transactionTemplate.executeWithoutResult(status -> {
 			gameMapper.lockSession(sessionId);
 			SessionRow latest = gameMapper.findSession(sessionId);
+			if (latest != null && "DONE".equals(latest.getStatus())) {
+				return;
+			}
 			if (latest == null || (!"READY".equals(latest.getStatus()) && !"CALL".equals(latest.getStatus()))) {
 				throw new BusinessException(GameErrorCode.INVALID_STATUS);
 			}

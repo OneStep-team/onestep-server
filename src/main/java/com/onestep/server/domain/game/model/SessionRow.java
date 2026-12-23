@@ -21,6 +21,7 @@ public class SessionRow {
 	private Long placeId;
 	private String placeCode;
 	private String defaultContent;
+	private String backupTurns;
 	private String npcName;
 	private String topicTitle;
 	private String topicSituation;

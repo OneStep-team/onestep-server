@@ -47,3 +47,11 @@ dependencies {
 tasks.named('test') {
 	useJUnitPlatform()
 }
+
+// 배포에서 실수로 local(테스트 계정 시드)로 뜨지 않게, 개발 실행과 테스트에서만 local을 기본으로 쓴다.
+tasks.withType(JavaExec).configureEach {
+	environment 'SPRING_PROFILES_ACTIVE', System.getenv('SPRING_PROFILES_ACTIVE') ?: 'local'
+}
+tasks.withType(Test).configureEach {
+	environment 'SPRING_PROFILES_ACTIVE', System.getenv('SPRING_PROFILES_ACTIVE') ?: 'local'
+}

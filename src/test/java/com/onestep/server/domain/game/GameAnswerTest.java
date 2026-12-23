@@ -19,6 +19,9 @@ import com.onestep.server.infra.ai.dto.AiSafety;
 import com.onestep.server.support.IntegrationTest;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -82,6 +85,7 @@ class GameAnswerTest extends IntegrationTest {
 		given(aiClient.refine(anyLong(), any())).willReturn(new AiDialogue.RefineResponse(
 				1, false, null, null, "눈썹을 다시 볼래?", true, true));
 
+		answer(sessionId, "{\"turnNo\": 1, \"choiceIndex\": 2}").andExpect(status().isOk());
 		answer(sessionId, "{\"turnNo\": 1, \"choiceIndex\": 2}")
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.result.highlightCorrectChoice").value(true))
@@ -184,6 +188,53 @@ class GameAnswerTest extends IntegrationTest {
 	}
 
 	@Test
+	@DisplayName("대화 도중 AI 서버에 닿지 않으면 저장해 둔 같은 주제의 대사로 이어 간다")
+	void aiDownMidDialogue() throws Exception {
+		Long sessionId = startSession(List.of(secondTurn()));
+		given(aiClient.refine(anyLong(), any())).willThrow(new AiCallException());
+		given(aiClient.nextTurn(anyLong(), any())).willThrow(new AiCallException());
+
+		answer(sessionId, "{\"turnNo\": 1, \"choiceIndex\": 2}")
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.result.result").value("RETRY"))
+				.andExpect(jsonPath("$.result.npcReaction").value("웃고 있지는 않아."));
+		answer(sessionId, "{\"turnNo\": 1, \"choiceIndex\": 1}")
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.result.npcReaction").value("맞아! 속상해서 화가 났어."))
+				.andExpect(jsonPath("$.result.nextTurn.npcLine").value(secondTurn().npcLine()));
+	}
+
+	@Test
+	@DisplayName("오답 반응은 AI 서버의 대사 다듬기를 기다리지 않는다")
+	void wrongDoesNotWaitForRefine() throws Exception {
+		Long sessionId = startSession();
+		CountDownLatch answered = new CountDownLatch(1);
+		CompletableFuture<Boolean> refinedAfterAnswer = new CompletableFuture<>();
+		given(aiClient.refine(anyLong(), any())).willAnswer(invocation -> {
+			refinedAfterAnswer.complete(answered.await(10, TimeUnit.SECONDS));
+			return null;
+		});
+
+		answer(sessionId, "{\"turnNo\": 1, \"choiceIndex\": 2}").andExpect(status().isOk());
+		answered.countDown();
+
+		assertThat(refinedAfterAnswer.get(10, TimeUnit.SECONDS)).isTrue();
+	}
+
+	@Test
+	@DisplayName("AI 서버가 세션을 잊고 다른 이야기를 주면 저장해 둔 대사를 쓴다")
+	void aiForgotSession() throws Exception {
+		Long sessionId = startSession(List.of(secondTurn()));
+		AiDialogue.Turn unrelated = new AiDialogue.Turn(2, "SITUATION", "나는 왜 그네를 탔을까?", "그네", secondTurn().choices());
+		given(aiClient.nextTurn(anyLong(), any())).willReturn(new AiDialogue.NextTurnResponse(
+				1, "맞아!", unrelated, false, true, 4500));
+
+		answer(sessionId, "{\"turnNo\": 1, \"choiceIndex\": 1}")
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.result.nextTurn.npcLine").value(secondTurn().npcLine()));
+	}
+
+	@Test
 	@DisplayName("위험한 자유 발화는 막고 보호자 알림을 남긴다")
 	void blocked() throws Exception {
 		Long sessionId = startSession();
@@ -211,8 +262,13 @@ class GameAnswerTest extends IntegrationTest {
 	}
 
 	private Long startSession() throws Exception {
+		return startSession(null);
+	}
+
+	private Long startSession(List<AiDialogue.Turn> backupTurns) throws Exception {
 		given(aiClient.createDraft(any())).willReturn(new AiDialogue.DraftResponse(
-				null, 3L, "미끄럼틀 새치기", null, "ANGRY", "함께 화내주기", GameStartTest.firstTurn(), false, null, "요약"));
+				null, 3L, "미끄럼틀 새치기", null, "ANGRY", "함께 화내주기", GameStartTest.firstTurn(), false, null, "요약",
+				backupTurns));
 		startRequest();
 		return latestSessionId();
 	}
