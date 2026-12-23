@@ -80,6 +80,8 @@ public class GameVideoLetterService {
 				.confidence(result.confidence() != null ? result.confidence() : request.confidence())
 				.eyeContactRatio(result.eyeContactRatio() != null ? result.eyeContactRatio() : request.eyeContactRatio())
 				.speechText(result.speechText())
+				.speechStartLatencyMs(request.speechStartLatencyMs())
+				.isLowVolume(request.lowVolumeDetected())
 				.isExpressionOk(result.isExpressionOk())
 				.isSpeechOk(result.isSpeechOk())
 				.isSuccess(result.isSuccess())

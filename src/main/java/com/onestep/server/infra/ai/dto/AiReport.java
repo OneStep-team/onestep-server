@@ -32,6 +32,8 @@ public final class AiReport {
 			Double confidence,
 			Double eyeContactRatio,
 			String speechText,
+			Integer speechStartLatencyMs,
+			Boolean lowVolumeDetected,
 			@JsonProperty("isExpressionOk") Boolean isExpressionOk,
 			@JsonProperty("isSpeechOk") Boolean isSpeechOk,
 			@JsonProperty("isSuccess") boolean isSuccess,
