@@ -123,9 +123,9 @@ class ReportGenerateTest extends IntegrationTest {
 		testData.insertReport(sessionId, "GENERATING");
 		testData.jdbc().sql("""
 						INSERT INTO video_letter_attempts (session_id, attempt_no, is_guided, target_emotion,
-						    detected_emotion, confidence, eye_contact_ratio, speech_text,
+						    detected_emotion, confidence, eye_contact_ratio, speech_text, speech_start_latency_ms, is_low_volume,
 						    is_expression_ok, is_speech_ok, is_success, is_blocked)
-						VALUES (:id, 1, FALSE, 'HAPPY', 'HAPPY', 0.850, 72.50, '생일 축하해',
+						VALUES (:id, 1, FALSE, 'HAPPY', 'HAPPY', 0.850, 72.50, '생일 축하해', 1200, FALSE,
 						    TRUE, TRUE, TRUE, FALSE)
 						""")
 				.param("id", sessionId).update();
@@ -139,6 +139,8 @@ class ReportGenerateTest extends IntegrationTest {
 		assertThat(attempts).hasSize(1);
 		assertThat(attempts.getFirst().attemptNo()).isEqualTo(1);
 		assertThat(attempts.getFirst().speechText()).isEqualTo("생일 축하해");
+		assertThat(attempts.getFirst().speechStartLatencyMs()).isEqualTo(1200);
+		assertThat(attempts.getFirst().lowVolumeDetected()).isFalse();
 		assertThat(attempts.getFirst().isSuccess()).isTrue();
 	}
 

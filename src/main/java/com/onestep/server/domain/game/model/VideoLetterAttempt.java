@@ -20,6 +20,8 @@ public class VideoLetterAttempt {
 	private Double confidence;
 	private Double eyeContactRatio;
 	private String speechText;
+	private Integer speechStartLatencyMs;
+	private Boolean isLowVolume;
 	private Boolean isExpressionOk;
 	private Boolean isSpeechOk;
 	private Boolean isSuccess;

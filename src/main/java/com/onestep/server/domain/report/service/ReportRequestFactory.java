@@ -70,6 +70,8 @@ public class ReportRequestFactory {
 				attempt.getConfidence(),
 				attempt.getEyeContactRatio(),
 				attempt.getSpeechText(),
+				attempt.getSpeechStartLatencyMs(),
+				attempt.getIsLowVolume(),
 				attempt.getIsExpressionOk(),
 				attempt.getIsSpeechOk(),
 				Boolean.TRUE.equals(attempt.getIsSuccess()),

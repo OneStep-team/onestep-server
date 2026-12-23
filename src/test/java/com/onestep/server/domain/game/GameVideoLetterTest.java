@@ -192,7 +192,7 @@ class GameVideoLetterTest extends IntegrationTest {
 				.willReturn(evaluation(false, "BOTH_MISMATCH"));
 
 		mockMvc.perform(multipart("/api/game/sessions/{id}/video-letters", sessionId)
-						.file(metadata("{\"detectedEmotion\":\"NEUTRAL\",\"confidence\":0.71,\"eyeContactRatio\":74.0,\"isExpressionOk\":false}"))
+						.file(metadata("{\"detectedEmotion\":\"NEUTRAL\",\"confidence\":0.71,\"eyeContactRatio\":74.0,\"isExpressionOk\":false,\"speechStartLatencyMs\":1200,\"lowVolumeDetected\":true}"))
 						.file(new MockMultipartFile("audio", "speech.webm", "audio/webm", new byte[] {1, 2, 3}))
 						.header(HttpHeaders.AUTHORIZATION, memberToken(memberId)))
 				.andExpect(status().isOk())
@@ -205,6 +205,10 @@ class GameVideoLetterTest extends IntegrationTest {
 		Integer attempts = testData.jdbc().sql("SELECT COUNT(*) FROM video_letter_attempts WHERE session_id = :id")
 				.param("id", sessionId).query(Integer.class).single();
 		assertThat(attempts).isEqualTo(1);
+		Integer latency = testData.jdbc()
+				.sql("SELECT speech_start_latency_ms FROM video_letter_attempts WHERE session_id = :id AND is_low_volume")
+				.param("id", sessionId).query(Integer.class).single();
+		assertThat(latency).isEqualTo(1200);
 	}
 
 	@Test

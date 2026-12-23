@@ -219,7 +219,8 @@
 
     <select id="findAttempts" resultType="com.onestep.server.domain.game.model.VideoLetterAttempt">
         SELECT attempt_id, session_id, attempt_no, is_guided, target_emotion, detected_emotion, confidence,
-               eye_contact_ratio, speech_text, is_expression_ok, is_speech_ok, is_success, exception_type, is_blocked
+               eye_contact_ratio, speech_text, speech_start_latency_ms, is_low_volume, is_expression_ok, is_speech_ok,
+               is_success, exception_type, is_blocked
         FROM video_letter_attempts
         WHERE session_id = #{sessionId}
         ORDER BY attempt_no
@@ -227,10 +228,10 @@
 
     <insert id="insertAttempt" useGeneratedKeys="true" keyProperty="attemptId">
         INSERT INTO video_letter_attempts (session_id, attempt_no, is_guided, target_emotion, detected_emotion,
-                                           confidence, eye_contact_ratio, speech_text, is_expression_ok, is_speech_ok,
-                                           is_success, exception_type, is_blocked)
+                                           confidence, eye_contact_ratio, speech_text, speech_start_latency_ms,
+                                           is_low_volume, is_expression_ok, is_speech_ok, is_success, exception_type, is_blocked)
         VALUES (#{sessionId}, #{attemptNo}, #{isGuided}, #{targetEmotion}, #{detectedEmotion}, #{confidence},
-                #{eyeContactRatio}, #{speechText}, #{isExpressionOk}, #{isSpeechOk}, #{isSuccess}, #{exceptionType},
+                #{eyeContactRatio}, #{speechText}, #{speechStartLatencyMs}, #{isLowVolume}, #{isExpressionOk}, #{isSpeechOk}, #{isSuccess}, #{exceptionType},
                 #{isBlocked})
     </insert>
 
