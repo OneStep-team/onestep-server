@@ -14,9 +14,9 @@ public record TimingsResponse(
 
 	public static TimingsResponse of(int commLevel) {
 		return switch (commLevel) {
-			case 1 -> new TimingsResponse(6000, 4500, 15000, PRE_SPEECH_BUFFER_MS, MIN_SPEECH_MS);
-			case 3 -> new TimingsResponse(3500, 3000, 10000, PRE_SPEECH_BUFFER_MS, MIN_SPEECH_MS);
-			default -> new TimingsResponse(4500, 3500, 12000, PRE_SPEECH_BUFFER_MS, MIN_SPEECH_MS);
+			case 1 -> new TimingsResponse(3500, 4500, 15000, PRE_SPEECH_BUFFER_MS, MIN_SPEECH_MS);
+			case 3 -> new TimingsResponse(2000, 3000, 10000, PRE_SPEECH_BUFFER_MS, MIN_SPEECH_MS);
+			default -> new TimingsResponse(2500, 3500, 12000, PRE_SPEECH_BUFFER_MS, MIN_SPEECH_MS);
 		};
 	}
 

@@ -1,0 +1,148 @@
+{
+  "placeCode": "BAKERY",
+  "topicEmotion": "HAPPY",
+  "turns": [
+    {
+      "turnNo": 1,
+      "turnRole": "EMOTION",
+      "npcLine": "안녕, 빵집까지 와 줘서 정말 반가워! 오늘 가족들이랑 기다리던 특별한 날이라 아침부터 들떠 있거든.\n내 표정이 어때 보여?",
+      "hint": "환하게 웃고 있는 내 입과 눈 표정을 천천히 살펴보자!",
+      "choices": [
+        {
+          "index": 1,
+          "text": "오늘 아주 기분이 좋아 보여",
+          "emoji": "😊",
+          "isCorrect": true,
+          "isUnknown": false,
+          "choiceType": "COOPERATIVE",
+          "closingChoice": null,
+          "npcReaction": "맞아! 오늘 특별한 날이라 하루 종일 기분이 정말 좋아!"
+        },
+        {
+          "index": 2,
+          "text": "뭔가 화가 많이 난 것 같아",
+          "emoji": "😠",
+          "isCorrect": false,
+          "isUnknown": false,
+          "choiceType": "DISTRACTOR",
+          "closingChoice": null,
+          "npcReaction": "화난 거 아니야! 내 눈이랑 입 모양을 천천히 다시 살펴볼래?"
+        },
+        {
+          "index": 3,
+          "text": "잘 모르겠어",
+          "emoji": "🤔",
+          "isCorrect": false,
+          "isUnknown": true,
+          "choiceType": "HELP_REQUEST",
+          "closingChoice": null,
+          "npcReaction": "반짝이는 눈과 웃는 입을 보고 기쁜 마음을 골라보자!"
+        }
+      ]
+    },
+    {
+      "turnNo": 2,
+      "turnRole": "SITUATION",
+      "npcLine": "맞아, 나 정말 설레! 사실 오늘이 내 생일이라서 가족들이랑 함께 먹을 딸기 케이크를 고르러 왔거든.\n내가 왜 이렇게 기분이 좋을까?",
+      "hint": "케이크를 사러 오는 특별한 날이 바로 내 생일이기 때문이야!",
+      "choices": [
+        {
+          "index": 1,
+          "text": "배가 고파서 빵을 먹고 싶기 때문이야",
+          "emoji": "🥐",
+          "isCorrect": false,
+          "isUnknown": false,
+          "choiceType": "DISTRACTOR",
+          "closingChoice": null,
+          "npcReaction": "배고파서 온 게 아니야! 오늘 어떤 특별한 날이라 케이크를 산다고 했지?"
+        },
+        {
+          "index": 2,
+          "text": "오늘 특별한 생일 날이기 때문이야",
+          "emoji": "🎂",
+          "isCorrect": true,
+          "isUnknown": false,
+          "choiceType": "COOPERATIVE",
+          "closingChoice": null,
+          "npcReaction": "응! 오늘 내 생일이라서 맛있는 딸기 케이크를 고르러 왔어!"
+        },
+        {
+          "index": 3,
+          "text": "잘 모르겠어",
+          "emoji": "🤔",
+          "isCorrect": false,
+          "isUnknown": true,
+          "choiceType": "HELP_REQUEST",
+          "closingChoice": null,
+          "npcReaction": "방금 내가 오늘 생일이라 케이크를 사러 왔다고 말한 걸 떠올려 보자!"
+        }
+      ]
+    },
+    {
+      "turnNo": 3,
+      "turnRole": "REACTION",
+      "npcLine": "저녁에 가족들이랑 케이크에 촛불을 불 생각을 하니까 벌써 너무 기대된다!\n생일을 맞은 나에게 어떤 따뜻한 말을 건네줄 수 있어?",
+      "hint": "생일을 맞은 친구에게는 진심으로 축하 인사를 건네면 정말 기뻐할 거야!",
+      "choices": [
+        {
+          "index": 1,
+          "text": "오늘 생일 정말 진심으로 축하해!",
+          "emoji": "🎉",
+          "isCorrect": true,
+          "isUnknown": false,
+          "choiceType": "COOPERATIVE",
+          "closingChoice": null,
+          "npcReaction": "와, 고마워! 네가 따뜻하게 축하해 주니까 더 행복한 생일이 됐어!"
+        },
+        {
+          "index": 2,
+          "text": "나도 맛있는 크림빵 하나 고를래",
+          "emoji": "🍞",
+          "isCorrect": false,
+          "isUnknown": false,
+          "choiceType": "DISTRACTOR",
+          "closingChoice": null,
+          "npcReaction": "빵도 같이 고르자! 그전에 생일인 나에게 해줄 인사말부터 골라볼까?"
+        },
+        {
+          "index": 3,
+          "text": "잘 모르겠어",
+          "emoji": "🤔",
+          "isCorrect": false,
+          "isUnknown": true,
+          "choiceType": "HELP_REQUEST",
+          "closingChoice": null,
+          "npcReaction": "생일인 친구에게는 생일 축하한다는 따뜻한 말을 건네면 좋아!"
+        }
+      ]
+    },
+    {
+      "turnNo": 4,
+      "turnRole": "CLOSING",
+      "npcLine": "따뜻하게 축하해 줘서 정말 고마워! 덕분에 더 기쁜 날이 됐어.\n이제 영상편지로 얼굴 보면서 같이 인사해 볼까?",
+      "hint": null,
+      "choices": [
+        {
+          "index": 1,
+          "text": "영상편지 보내기",
+          "emoji": "📹",
+          "isCorrect": null,
+          "isUnknown": false,
+          "choiceType": "COOPERATIVE",
+          "closingChoice": "VIDEO_LETTER",
+          "npcReaction": "좋아! 화면에서 기쁜 얼굴로 인사해 줘!"
+        },
+        {
+          "index": 2,
+          "text": "종료",
+          "emoji": "👋",
+          "isCorrect": null,
+          "isUnknown": false,
+          "choiceType": "POLITE_REFUSAL",
+          "closingChoice": "QUIT",
+          "npcReaction": "오늘 생일 축하해 줘서 정말 고마워! 또 놀러 와!"
+        }
+      ]
+    }
+  ]
+}

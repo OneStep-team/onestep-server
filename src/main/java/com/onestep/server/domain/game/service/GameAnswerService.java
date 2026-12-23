@@ -13,7 +13,6 @@ import com.onestep.server.domain.game.model.DefaultContent;
 import com.onestep.server.domain.game.model.SessionRow;
 import com.onestep.server.global.error.BusinessException;
 import com.onestep.server.global.error.CommonErrorCode;
-import com.onestep.server.global.json.JsonConverter;
 import com.onestep.server.infra.ai.AiCallException;
 import com.onestep.server.infra.ai.AiClient;
 import com.onestep.server.infra.ai.dto.AiDialogue;
@@ -36,7 +35,7 @@ public class GameAnswerService {
 	private final GameSessionReader sessionReader;
 	private final ChatTurnConverter chatTurnConverter;
 	private final AiClient aiClient;
-	private final JsonConverter jsonConverter;
+	private final DefaultContentProvider defaultContentProvider;
 	private final TransactionTemplate transactionTemplate;
 
 	public GameAnswerResponse answer(Long memberId, Long sessionId, GameAnswerRequest request) {
@@ -168,7 +167,7 @@ public class GameAnswerService {
 	}
 
 	private DefaultContent defaultContent(SessionRow session) {
-		return jsonConverter.read(session.getDefaultContent(), DefaultContent.class);
+		return defaultContentProvider.get(session.getPlaceCode(), session.getDefaultContent(), session.getCommLevel());
 	}
 
 	private static ChatAnswer answer(ChatTurn turn, int attemptNo, String text, Boolean correct, boolean unknown,
